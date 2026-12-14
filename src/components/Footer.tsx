@@ -27,7 +27,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-sm text-muted max-md:pb-24">
           <p>© 2026 {PROFILE.name}. Hak cipta dilindungi.</p>
           <a href="#top" className="box flex items-center gap-2 px-4 py-2 hover:text-accent"><ArrowUp size={15} />Back to Top</a>
         </div>

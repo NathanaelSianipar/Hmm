@@ -11,6 +11,7 @@ import Education from "@/components/Education";
 import Certificates from "@/components/Certificates";
 import Footer from "@/components/Footer";
 import Timeline from "@/components/Timeline";
+import MusicPlayer from "@/components/MusicPlayer";
 import { SocialRow } from "@/components/Icons";
 import { PROFILE } from "@/config";
 
@@ -52,6 +53,7 @@ export default function Home() {
         <Reveal id="kontak" title="Connect With Me"><Contact /></Reveal>
       </main>
       <Footer />
+      <MusicPlayer />
     </>
   );
 }

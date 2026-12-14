@@ -20,6 +20,9 @@ export const PROFILE = {
 // Foto untuk bagian "Tentang saya". Taruh di folder public (rasio 4:5 paling pas).
 export const ABOUT_PHOTO = "/tentang-2.jpeg";
 
+// Musik latar. Taruh file lagu di public/music (nama sesuai src di bawah).
+export const MUSIC = { title: "September", artist: "Sparky Deathcap", src: "/music/september.mp3" };
+
 export const SKILLS: Record<string, string[]> = {
     "Web Development": ["Laravel", "PHP", "Bootstrap", "AdminLTE", "HTML/CSS", "JavaScript"],
     "Database & Data": ["PostgreSQL", "PL/pgSQL", "DBeaver", "SPSS"],
