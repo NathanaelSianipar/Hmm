@@ -1,15 +1,12 @@
-import Image from "next/image";
 import { Download } from "lucide-react";
 import { PROFILE } from "@/config";
+import FlipPhoto from "./FlipPhoto";
 import { BIODATA } from "@/data";
 
 export default function About() {
   return (
     <div className="grid items-start gap-10 md:grid-cols-[280px_1fr]">
-      <div className="relative mx-auto w-full max-w-[280px]">
-        <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-accent" />
-        <Image src="/tentang.jpeg" alt={`Foto ${PROFILE.name}`} width={800} height={1000} unoptimized className="relative aspect-[4/5] w-full rounded-2xl object-cover" />
-      </div>
+      <FlipPhoto />
       <div>
         <h3 className="text-2xl font-bold">Halo, saya Nathanael</h3>
         <div className="mt-4 space-y-3 text-muted">

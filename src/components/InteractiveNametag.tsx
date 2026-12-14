@@ -23,7 +23,22 @@ export default function InteractiveNametag() {
   return (
     <div className="relative order-first flex flex-col items-center lg:order-none">
       <svg width="280" height="1" className="pointer-events-none absolute left-1/2 top-0 z-40 -translate-x-1/2 overflow-visible" aria-hidden>
-        <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="var(--accent)" strokeWidth={22} />
+        {/* Bilah lightsaber: lapisan cahaya luar, badan warna aksen, inti putih, dan denyut energi. */}
+        <g className="saber" strokeLinecap="round">
+          <g className="saber-glow">
+            <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="var(--accent)" strokeWidth={46} opacity={0.07} />
+            <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="var(--accent)" strokeWidth={34} opacity={0.12} />
+            <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="var(--accent)" strokeWidth={24} opacity={0.22} />
+          </g>
+          <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="var(--accent)" strokeWidth={13} />
+          <motion.line className="saber-pulse" x1={140} y1={-800} x2={endX} y2={endY} stroke="#fff" strokeWidth={10} strokeDasharray="26 94" opacity={0.55} />
+          <motion.line x1={140} y1={-800} x2={endX} y2={endY} stroke="#eaf4ff" strokeWidth={5} />
+        </g>
+        {/* Titik cahaya di sambungan tali dan penjepit. */}
+        <g className="saber-spark">
+          <motion.circle cx={endX} cy={endY} r={28} fill="var(--accent)" fillOpacity={0.28} />
+          <motion.circle cx={endX} cy={endY} r={13} fill="#fff" />
+        </g>
       </svg>
       <motion.div
         drag

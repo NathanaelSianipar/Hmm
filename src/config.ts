@@ -17,6 +17,10 @@ export const PROFILE = {
     cv: "/cv.pdf", // letakkan CV di public/cv.pdf
 };
 
+// Dua foto untuk bagian "Tentang saya". Taruh di folder public.
+// Foto A tampil lebih dulu, foto B muncul saat kartu diputar.
+export const ABOUT_PHOTOS = ["/tentang.jpeg", "/tentang-2.jpeg"] as const;
+
 export const SKILLS: Record<string, string[]> = {
     "Web Development": ["Laravel", "PHP", "Bootstrap", "AdminLTE", "HTML/CSS", "JavaScript"],
     "Database & Data": ["PostgreSQL", "PL/pgSQL", "DBeaver", "SPSS"],

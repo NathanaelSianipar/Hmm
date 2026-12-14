@@ -2,7 +2,7 @@
 
 @custom-variant light (&:where(.light, .light *));
 
-:root { --bg: #09090b; --fg: #fafafa; --muted: #a1a1aa; --line: #27272a; --card: #111114; --accent: #60a5fa; --on: #022c22; color-scheme: dark; }
+:root { --bg: #09090b; --fg: #fafafa; --muted: #a1a1aa; --line: #27272a; --card: #111114; --accent: #60a5fa; --on: #06142e; color-scheme: dark; }
 :root.light { --bg: #fafafa; --fg: #09090b; --muted: #52525b; --line: #e4e4e7; --card: #ffffff; --accent: #2563eb; --on: #ffffff; color-scheme: light; }
 
 @theme inline {
@@ -12,6 +12,7 @@
   --color-line: var(--line);
   --color-card: var(--card);
   --color-accent: var(--accent);
+  --color-on: var(--on);
   --font-sans: var(--font-jakarta), sans-serif;
   --font-mono: var(--font-jetbrains), monospace;
 }
@@ -23,8 +24,16 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); o
   .box { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); }
   .btn { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 0.75rem; background: var(--accent); color: var(--on); padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
   .tag { border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; font-family: var(--font-mono); font-size: 0.75rem; }
+  .field:focus { border-color: var(--accent); outline: none; }
   .field { width: 100%; border: 1px solid var(--line); border-radius: 0.5rem; background: transparent; padding: 0.65rem 0.8rem; }
 }
 
+/* Lightsaber pada tali nametag */
+.saber-glow { animation: saber-hum 2.2s ease-in-out infinite; }
+.saber-pulse { animation: saber-flow 1.1s linear infinite; }
+.saber-spark { animation: saber-hum 1.6s ease-in-out infinite; }
+@keyframes saber-hum { 0%, 100% { opacity: 1; } 45% { opacity: 0.72; } 50% { opacity: 0.9; } 60% { opacity: 0.6; } }
+@keyframes saber-flow { to { stroke-dashoffset: -120; } }
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .saber-glow, .saber-pulse, .saber-spark { animation: none; } }

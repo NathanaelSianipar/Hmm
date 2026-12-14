@@ -1,26 +1,26 @@
-import Image from "next/image";
-import { CERTIFICATES } from "@/riwayat";
-import { FOTO_SERTIFIKAT } from "@/foto";
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { CERT_INFO } from "@/riwayat";
+import CertificateGallery, { type Cert } from "./CertificateGallery";
+
+const EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
+
+// Dibaca saat build/server, jadi foto baru di public/sertifikat otomatis ikut tampil.
+function load(): Cert[] {
+  let files: string[] = [];
+  try {
+    files = readdirSync(path.join(process.cwd(), "public", "sertifikat")).filter((f) => EXT.test(f));
+  } catch {}
+  return files
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((file) => {
+      const key = file.replace(EXT, "");
+      const info = CERT_INFO[key] ?? {};
+      const autoTitle = key.replace(/^\d+[-_.\s]*/, "").replace(/[-_]+/g, " ").trim() || key;
+      return { src: `/sertifikat/${encodeURIComponent(file)}`, title: info.title ?? autoTitle, text: info.text, time: info.time, cat: info.cat };
+    });
+}
 
 export default function Certificates() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {CERTIFICATES.map((c, i) => (
-        <article key={c.title} className="box overflow-hidden transition hover:-translate-y-1 hover:border-accent">
-          {FOTO_SERTIFIKAT[i] ? (
-            <a href={FOTO_SERTIFIKAT[i]} target="_blank" rel="noreferrer">
-              <Image src={FOTO_SERTIFIKAT[i]} alt={c.title} width={600} height={420} unoptimized className="aspect-[10/7] w-full border-b border-line object-contain" />
-            </a>
-          ) : (
-            <div className="grid aspect-[10/7] place-items-center border-b border-line text-sm text-muted">Foto sertifikat</div>
-          )}
-          <div className="p-5">
-            <h3 className="font-semibold">{c.title}</h3>
-            <p className="mt-1 text-sm text-muted">{c.text}</p>
-            <p className="mt-3 font-mono text-xs text-accent">{c.time}</p>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
+  return <CertificateGallery items={load()} />;
 }
