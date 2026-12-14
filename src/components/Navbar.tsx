@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, Moon, Sun } from "lucide-react";
 import { PROFILE } from "@/config";
@@ -11,6 +11,7 @@ const OFFSET = 140;
 
 export default function Navbar() {
   const [active, setActive] = useState("");
+  const strip = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ids = NAV.map((n) => n.toLowerCase());
@@ -36,6 +37,14 @@ export default function Navbar() {
     };
   }, []);
 
+  // Di HP menu bisa digeser ke samping; menu aktif dibawa ke tengah agar selalu terlihat.
+  useEffect(() => {
+    const box = strip.current;
+    const el = box?.querySelector<HTMLElement>("[aria-current]");
+    if (!box || !el) return;
+    box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [active]);
+
   const toggle = () => {
     const light = document.documentElement.classList.toggle("light");
     try { localStorage.setItem("theme", light ? "light" : "dark"); } catch {}
@@ -45,7 +54,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-5 py-3">
         <a href="#top" className="font-mono text-lg font-bold text-accent">{PROFILE.initials}_</a>
-        <div className="order-last flex w-full justify-between pt-3 text-xs text-muted md:order-none md:ml-auto md:w-auto md:gap-6 md:pt-0 md:text-sm">
+        <div ref={strip} className="relative order-last -mx-5 flex w-[calc(100%+2.5rem)] gap-6 overflow-x-auto px-5 pb-1.5 pt-3 text-sm text-muted [scrollbar-width:none] md:order-none md:mx-0 md:ml-auto md:w-auto md:overflow-visible md:px-0 md:pb-0 md:pt-0 [&::-webkit-scrollbar]:hidden">
           {NAV.map((n) => {
             const id = n.toLowerCase();
             const on = active === id;
@@ -54,14 +63,14 @@ export default function Navbar() {
                 key={n}
                 href={`#${id}`}
                 aria-current={on ? "location" : undefined}
-                className={`relative py-1 transition-colors hover:text-accent ${on ? "font-semibold text-accent" : ""}`}
+                className={`relative shrink-0 whitespace-nowrap py-1 transition-colors hover:text-accent ${on ? "font-semibold text-accent" : ""}`}
               >
                 {n}
                 {on && (
                   <motion.span
                     layoutId="nav-active"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    className="absolute inset-x-0 -bottom-[2px] h-0.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent)] md:-bottom-[18px]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent shadow-[0_0_8px_var(--accent)] md:-bottom-[18px]"
                   />
                 )}
               </a>

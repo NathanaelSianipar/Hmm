@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 
 export type Cert = { src: string; title: string; text?: string; time?: string; cat?: string };
 
-const PER_PAGE = 10; // jumlah sertifikat per halaman; sisanya pindah ke halaman berikutnya
+const PER_PAGE = 12; // jumlah sertifikat per halaman; sisanya pindah ke halaman berikutnya
 
 export default function CertificateGallery({ items }: { items: Cert[] }) {
   const [cat, setCat] = useState("Semua");
