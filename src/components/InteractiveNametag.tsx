@@ -21,7 +21,7 @@ export default function InteractiveNametag() {
   const flip = () => setFlipped((f) => !f);
 
   return (
-    <div className="relative order-first flex flex-col items-center lg:order-none">
+    <div className="relative order-first flex origin-top flex-col items-center max-lg:-mb-36 max-lg:scale-[0.72] lg:order-none">
       <svg width="280" height="1" className="pointer-events-none absolute left-1/2 top-0 z-40 -translate-x-1/2 overflow-visible" aria-hidden>
         {/* Bilah lightsaber: lapisan cahaya luar, badan warna aksen, inti putih, dan denyut energi. */}
         <g className="saber" strokeLinecap="round">
@@ -61,7 +61,7 @@ export default function InteractiveNametag() {
         role="button"
         tabIndex={0}
         aria-label="Kartu identitas. Tekan Enter untuk memutar."
-        className="group relative z-50 cursor-grab touch-none select-none rounded-2xl [perspective:1200px]"
+        className="group relative z-50 cursor-grab touch-pan-y select-none rounded-2xl [perspective:1200px]"
       >
         <div className="h-16" />
         <div className="relative z-10 mx-auto -mt-1 h-5 w-14 rounded-md border border-line bg-card" />
@@ -97,7 +97,7 @@ export default function InteractiveNametag() {
           </div>
         </motion.div>
       </motion.div>
-      <p className="mt-4 font-mono text-xs text-muted">Tarik bebas • Klik untuk memutar</p>
+      <p className="mt-4 font-mono text-xs text-muted max-lg:mt-8">Tarik bebas • Klik untuk memutar</p>
     </div>
   );
 }

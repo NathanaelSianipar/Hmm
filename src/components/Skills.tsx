@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 // Hapus teknologi yang belum pernah kamu pakai.
-// Format: "Nama:kode-devicon". Tanpa kode, tampil sebagai singkatan.
+// Format: "Nama:kode-ikon". Ikon ada di public/skills/<kode>.svg (disimpan lokal, tidak bergantung CDN).
 const ROWS = [
-  ["HTML:html5", "CSS:css3", "JavaScript:javascript", "TypeScript:typescript", "PHP:php", "Python:python", "Java:java", "C:c", "C++:cplusplus", "C#:csharp", "Dart:dart", "Go:go", "Kotlin:kotlin", "Laravel:laravel", "Bootstrap:bootstrap", "Tailwind CSS:tailwindcss", "React:react", "Next.js:nextjs", "Node.js:nodejs", "Flutter:flutter", "AdminLTE"],
-  ["PostgreSQL:postgresql", "PL/pgSQL", "MySQL:mysql", "MariaDB:mariadb", "SQLite:sqlite", "MongoDB:mongodb", "Redis:redis", "Firebase:firebase", "DBeaver:dbeaver", "SPSS:spss", "Git:git", "GitHub:github", "Figma:figma", "VS Code:vscode", "Arduino:arduino", "ESP32", "DHT11", "PIR", "OLED", "Linux:linux", "Docker:docker", "VirtualBox"],
+  ["HTML:html5", "CSS:css3", "JavaScript:javascript", "TypeScript:typescript", "PHP:php", "Python:python", "Java:java", "C:c", "C++:cplusplus", "C#:csharp", "Dart:dart", "Go:go", "Kotlin:kotlin", "Laravel:laravel", "Bootstrap:bootstrap", "Tailwind CSS:tailwindcss", "React:react", "Next.js:nextjs", "Node.js:nodejs", "Flutter:flutter", "AdminLTE:adminlte"],
+  ["PostgreSQL:postgresql", "PL/pgSQL:plpgsql", "MySQL:mysql", "MariaDB:mariadb", "SQLite:sqlite", "MongoDB:mongodb", "Redis:redis", "Firebase:firebase", "DBeaver:dbeaver", "SPSS:spss", "Git:git", "GitHub:github", "Figma:figma", "VS Code:vscode", "Arduino:arduino", "ESP32:esp32", "DHT11:dht11", "PIR:pir", "OLED:oled", "Linux:linux", "Docker:docker", "VirtualBox:virtualbox"],
 ];
 
 const CSS = `
@@ -39,12 +39,8 @@ export default function Skills() {
                     onMouseLeave={() => setActive("")}
                     className="group relative grid h-20 w-20 cursor-pointer place-items-center rounded-2xl border border-line bg-white transition hover:-translate-y-1 hover:border-accent"
                   >
-                    {code ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`https://cdn.jsdelivr.net/npm/devicon@2.16.0/icons/${code}/${code}-original.svg`} alt="" width={44} height={44} draggable={false} />
-                    ) : (
-                      <span className="font-mono text-sm font-bold text-zinc-800">{name.slice(0, 5)}</span>
-                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/skills/${code}.svg`} alt="" width={44} height={44} draggable={false} className="h-11 w-11 object-contain" />
                     <span className={`pointer-events-none absolute -bottom-8 z-10 whitespace-nowrap rounded-md bg-fg px-2 py-1 font-mono text-xs text-bg group-hover:opacity-100 group-focus-visible:opacity-100 ${active === key ? "opacity-100" : "opacity-0"}`}>{name}</span>
                   </button>
                 </li>

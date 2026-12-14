@@ -1,21 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronDown, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 
 export type Cert = { src: string; title: string; text?: string; time?: string; cat?: string };
 
-const STEP = 6; // jumlah sertifikat yang tampil per "Tampilkan lebih banyak"
+const PER_PAGE = 10; // jumlah sertifikat per halaman; sisanya pindah ke halaman berikutnya
 
 export default function CertificateGallery({ items }: { items: Cert[] }) {
   const [cat, setCat] = useState("Semua");
-  const [limit, setLimit] = useState(STEP);
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(null);
 
   const cats = useMemo(() => ["Semua", ...Array.from(new Set(items.map((i) => i.cat).filter(Boolean) as string[]))], [items]);
   const list = useMemo(() => items.filter((i) => cat === "Semua" || i.cat === cat), [items, cat]);
-  const shown = list.slice(0, limit);
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  const start = (Math.min(page, pages) - 1) * PER_PAGE;
+  const shown = list.slice(start, start + PER_PAGE);
+
+  const goTo = (n: number) => {
+    setPage(n);
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const move = useCallback((d: number) => setOpen((o) => (o === null ? o : (o + d + list.length) % list.length)), [list.length]);
 
@@ -47,10 +55,11 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
   const current = open !== null ? list[open] : null;
 
   return (
-    <div>
+    <div ref={top} className="scroll-mt-28">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
           <span className="font-mono font-bold text-accent">{list.length}</span> sertifikat
+          {pages > 1 && <span> · halaman {Math.min(page, pages)} dari {pages}</span>}
         </p>
         {cats.length > 2 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori">
@@ -59,7 +68,7 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
                 key={c}
                 type="button"
                 aria-pressed={cat === c}
-                onClick={() => { setCat(c); setLimit(STEP); }}
+                onClick={() => { setCat(c); setPage(1); }}
                 className={`rounded-full border px-3.5 py-1 text-sm transition ${cat === c ? "border-accent bg-accent font-semibold text-on" : "border-line text-muted hover:border-accent hover:text-accent"}`}
               >
                 {c}
@@ -72,7 +81,7 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((c, i) => (
           <article key={c.src} className="box group overflow-hidden transition hover:-translate-y-1 hover:border-accent">
-            <button type="button" onClick={() => setOpen(i)} aria-label={`Perbesar ${c.title}`} className="relative block w-full cursor-zoom-in">
+            <button type="button" onClick={() => setOpen(start + i)} aria-label={`Perbesar ${c.title}`} className="relative block w-full cursor-zoom-in">
               <Image src={c.src} alt={c.title} width={600} height={420} unoptimized loading="lazy" className="aspect-[10/7] w-full border-b border-line bg-white object-contain" />
               <span className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg bg-bg/80 opacity-0 backdrop-blur transition group-hover:opacity-100">
                 <Expand size={15} />
@@ -92,17 +101,27 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
         ))}
       </div>
 
-      {list.length > STEP && (
-        <div className="mt-8 flex justify-center gap-3">
-          {limit < list.length && (
-            <button type="button" onClick={() => setLimit((l) => l + STEP)} className="btn">
-              <ChevronDown size={16} />Tampilkan lebih banyak ({list.length - limit})
+      {pages > 1 && (
+        <nav aria-label="Halaman sertifikat" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onClick={() => goTo(page - 1)} disabled={page === 1} aria-label="Halaman sebelumnya" className="box grid h-10 w-10 place-items-center transition hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-inherit">
+            <ChevronLeft size={16} />
+          </button>
+          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => goTo(n)}
+              aria-label={`Halaman ${n}`}
+              aria-current={n === page ? "page" : undefined}
+              className={`grid h-10 min-w-10 place-items-center rounded-xl border px-3 font-mono text-sm transition ${n === page ? "border-accent bg-accent font-bold text-on" : "border-line hover:border-accent hover:text-accent"}`}
+            >
+              {n}
             </button>
-          )}
-          {limit > STEP && (
-            <button type="button" onClick={() => setLimit(STEP)} className="box px-4 py-2 text-sm hover:text-accent">Ringkas</button>
-          )}
-        </div>
+          ))}
+          <button type="button" onClick={() => goTo(page + 1)} disabled={page === pages} aria-label="Halaman berikutnya" className="box grid h-10 w-10 place-items-center transition hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-inherit">
+            <ChevronRight size={16} />
+          </button>
+        </nav>
       )}
 
       {current && (

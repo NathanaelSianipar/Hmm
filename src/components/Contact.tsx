@@ -1,15 +1,16 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Check, Copy, Send } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Send } from "lucide-react";
+import { SOCIAL_KEYS, SocialIcon } from "./Icons";
 import { SOCIAL_LINKS } from "@/config";
 
-const TOPICS = ["Kolaborasi proyek", "Magang / pekerjaan", "Freelance", "Sekadar menyapa"];
+const TOPICS = ["Kolaborasi proyek", "Magang / pekerjaan", "Freelance", "Pertanyaan umum"];
+const LABEL = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted";
 
 export default function Contact() {
   const [toast, setToast] = useState("");
   const [copied, setCopied] = useState(false);
-  const [topic, setTopic] = useState(TOPICS[0]);
 
   useEffect(() => {
     if (!toast) return;
@@ -21,7 +22,7 @@ export default function Contact() {
     try {
       await navigator.clipboard.writeText(SOCIAL_LINKS.email.handle);
       setCopied(true);
-      setToast("Email berhasil disalin!");
+      setToast("Email berhasil disalin");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setToast("Gagal menyalin. Salin email secara manual.");
@@ -32,73 +33,85 @@ export default function Contact() {
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
-    const subject = encodeURIComponent(`[${topic}] Pesan dari ${d.get("nama")}`);
-    const body = encodeURIComponent(`${d.get("pesan")}\n\nBalas ke: ${d.get("email")}`);
+    const subject = encodeURIComponent(`[${d.get("topik")}] Pesan dari ${d.get("nama")}`);
+    const body = encodeURIComponent(`${d.get("pesan")}\n\nSalam,\n${d.get("nama")}\n${d.get("email")}`);
     window.location.href = `${SOCIAL_LINKS.email.url}?subject=${subject}&body=${body}`;
   };
 
   return (
-    <div className="box relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-accent opacity-10 blur-3xl" />
-      <div className="relative grid lg:grid-cols-[0.85fr_1.15fr]">
-        <div className="flex flex-col gap-5 border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-muted">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-            </span>
-            Terbuka untuk proyek &amp; kerja sama
-          </span>
+    <div className="box overflow-hidden">
+      <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="flex flex-col border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Kontak</p>
+          <h3 className="mt-2 text-2xl font-bold leading-snug sm:text-3xl">Mari terhubung</h3>
+          <p className="mt-3 text-muted">
+            Terbuka untuk peluang magang, pekerjaan, kolaborasi proyek, dan freelance di bidang pengembangan web, basis data, aplikasi mobile, dan IoT.
+          </p>
 
-          <div>
-            <h3 className="text-2xl font-bold leading-snug sm:text-3xl">Punya ide atau peluang? Ayo ngobrol.</h3>
-            <p className="mt-3 text-muted">
-              Ceritakan singkat kebutuhanmu, entah itu web, basis data, aplikasi mobile, atau IoT. Pesanmu akan masuk langsung ke email saya.
-            </p>
-          </div>
+          <ul className="mt-6 divide-y divide-line rounded-xl border border-line">
+            {SOCIAL_KEYS.map((k) => {
+              const l = SOCIAL_LINKS[k];
+              const isMail = k === "email";
+              return (
+                <li key={k}>
+                  <a
+                    href={l.url}
+                    target={isMail ? undefined : "_blank"}
+                    rel="noreferrer"
+                    className="group flex items-center gap-3 px-4 py-3 transition hover:bg-accent/5"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line text-muted transition group-hover:border-accent group-hover:text-accent">
+                      <SocialIcon name={k} size={16} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{l.label}</span>
+                      <span className="block truncate text-sm text-muted">{l.handle}</span>
+                    </span>
+                    <ArrowUpRight size={16} className="shrink-0 text-muted transition group-hover:text-accent" aria-hidden />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
 
-          <div className="mt-auto rounded-xl border border-line p-4">
-            <p className="text-xs uppercase tracking-wider text-muted">Email langsung</p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <a href={SOCIAL_LINKS.email.url} className="break-all font-mono text-sm text-accent hover:underline">
-                {SOCIAL_LINKS.email.handle}
-              </a>
-              <button type="button" onClick={copy} className="btn">
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Tersalin" : "Salin"}
-              </button>
-            </div>
-          </div>
+          <button type="button" onClick={copy} className="mt-4 inline-flex w-fit items-center gap-2 text-sm text-muted transition hover:text-accent">
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? "Alamat email tersalin" : "Salin alamat email"}
+          </button>
         </div>
 
         <form onSubmit={send} className="flex flex-col gap-4 p-6 sm:p-8">
-          <fieldset>
-            <legend className="mb-2 text-sm text-muted">Topik pesan</legend>
-            <div className="flex flex-wrap gap-2">
-              {TOPICS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={topic === t}
-                  onClick={() => setTopic(t)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
-                    topic === t ? "border-accent bg-accent font-semibold text-on" : "border-line text-muted hover:border-accent hover:text-accent"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <div>
+            <h4 className="text-lg font-semibold">Kirim pesan</h4>
+            <p className="mt-1 text-sm text-muted">Pesan akan dibuka di aplikasi email Anda dan dikirim langsung ke alamat email saya.</p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <input name="nama" required placeholder="Nama" aria-label="Nama" className="field" />
-            <input name="email" type="email" required placeholder="Email" aria-label="Email" className="field" />
+            <div>
+              <label htmlFor="c-nama" className={LABEL}>Nama</label>
+              <input id="c-nama" name="nama" required autoComplete="name" className="field" />
+            </div>
+            <div>
+              <label htmlFor="c-email" className={LABEL}>Email</label>
+              <input id="c-email" name="email" type="email" required autoComplete="email" className="field" />
+            </div>
           </div>
-          <textarea name="pesan" required rows={6} placeholder="Tulis pesanmu di sini..." aria-label="Pesan" className="field flex-1 resize-none" />
+
+          <div>
+            <label htmlFor="c-topik" className={LABEL}>Topik</label>
+            <select id="c-topik" name="topik" className="field bg-card">
+              {TOPICS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+
+          <div className="flex flex-1 flex-col">
+            <label htmlFor="c-pesan" className={LABEL}>Pesan</label>
+            <textarea id="c-pesan" name="pesan" required rows={6} className="field flex-1 resize-none" />
+          </div>
+
           <button className="btn justify-center py-3">
             <Send size={15} />
-            Kirim lewat email
+            Kirim pesan
           </button>
         </form>
       </div>

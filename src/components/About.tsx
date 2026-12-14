@@ -1,12 +1,12 @@
 import { Download } from "lucide-react";
 import { PROFILE } from "@/config";
-import FlipPhoto from "./FlipPhoto";
+import AboutPhoto from "./AboutPhoto";
 import { BIODATA } from "@/data";
 
 export default function About() {
   return (
     <div className="grid items-start gap-10 md:grid-cols-[280px_1fr]">
-      <FlipPhoto />
+      <AboutPhoto />
       <div>
         <h3 className="text-2xl font-bold">Halo, saya Nathanael</h3>
         <div className="mt-4 space-y-3 text-muted">
