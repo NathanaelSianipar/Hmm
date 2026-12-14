@@ -1,0 +1,33 @@
+import { Mail } from "lucide-react";
+import { SOCIAL_LINKS } from "@/config";
+
+export type SocialKey = keyof typeof SOCIAL_LINKS;
+export const SOCIAL_KEYS = Object.keys(SOCIAL_LINKS) as SocialKey[];
+
+const PATHS = {
+  github: "M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12 12 0 0 0-6.200 0C6.500 2.800 5.400 3.100 5.400 3.100a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.500c0 4.600 2.700 5.700 5.500 6-.6.600-.6 1.200-.5 2V21",
+  linkedin: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2zM4 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  instagram: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.500-1.500h.01",
+  tiktok: "M9 12a4 4 0 1 0 4 4V2c.5 2.500 2.500 4.500 6 5",
+};
+
+export function SocialIcon({ name, size = 18 }: { name: SocialKey; size?: number }) {
+  if (name === "email") return <Mail size={size} aria-hidden />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export function SocialRow() {
+  return (
+    <div className="flex gap-2">
+      {SOCIAL_KEYS.map((k) => (
+        <a key={k} href={SOCIAL_LINKS[k].url} target={k === "email" ? undefined : "_blank"} rel="noreferrer" aria-label={SOCIAL_LINKS[k].label} draggable={false} className="box p-2.5 hover:text-accent">
+          <SocialIcon name={k} />
+        </a>
+      ))}
+    </div>
+  );
+}
