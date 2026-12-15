@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { Building2, CalendarDays, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 
-export type Cert = { src: string; title: string; text?: string; time?: string; cat?: string };
+export type Cert = { src: string; title: string; text?: string; time?: string; cat?: string; desc?: string };
 
 const PER_PAGE = 12; // jumlah sertifikat per halaman; sisanya pindah ke halaman berikutnya
 
@@ -15,6 +15,11 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
   const [open, setOpen] = useState<number | null>(null);
 
   const cats = useMemo(() => ["Semua", ...Array.from(new Set(items.map((i) => i.cat).filter(Boolean) as string[]))], [items]);
+  const counts = useMemo(() => {
+    const m = new Map<string, number>([["Semua", items.length]]);
+    for (const i of items) if (i.cat) m.set(i.cat, (m.get(i.cat) ?? 0) + 1);
+    return m;
+  }, [items]);
   const list = useMemo(() => items.filter((i) => cat === "Semua" || i.cat === cat), [items, cat]);
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   const start = (Math.min(page, pages) - 1) * PER_PAGE;
@@ -56,46 +61,47 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
 
   return (
     <div ref={top} className="scroll-mt-28">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted">
-          <span className="font-mono font-bold text-accent">{list.length}</span> sertifikat
-          {pages > 1 && <span> · halaman {Math.min(page, pages)} dari {pages}</span>}
+          Menampilkan <span className="font-semibold text-fg">{shown.length}</span> dari <span className="font-semibold text-fg">{list.length}</span> sertifikat
+          {pages > 1 && <span className="hidden sm:inline"> · halaman {Math.min(page, pages)} dari {pages}</span>}
         </p>
         {cats.length > 2 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori">
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter kategori">
             {cats.map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-pressed={cat === c}
                 onClick={() => { setCat(c); setPage(1); }}
-                className={`rounded-full border px-3.5 py-1 text-sm transition ${cat === c ? "border-accent bg-accent font-semibold text-on" : "border-line text-muted hover:border-accent hover:text-accent"}`}
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition ${cat === c ? "border-accent bg-accent font-semibold text-on" : "border-line text-muted hover:border-accent/60 hover:text-fg"}`}
               >
                 {c}
+                <span className={`font-mono text-xs ${cat === c ? "text-on/70" : "text-muted/70"}`}>{counts.get(c) ?? 0}</span>
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((c, i) => (
-          <article key={c.src} className="box group overflow-hidden transition hover:-translate-y-1 hover:border-accent">
-            <button type="button" onClick={() => setOpen(start + i)} aria-label={`Perbesar ${c.title}`} className="relative block w-full cursor-zoom-in">
-              <Image src={c.src} alt={c.title} width={600} height={420} unoptimized loading="lazy" className="aspect-[10/7] w-full border-b border-line bg-white object-contain" />
-              <span className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg bg-bg/80 opacity-0 backdrop-blur transition group-hover:opacity-100">
-                <Expand size={15} />
+          <article key={c.src} className="box group flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-xl hover:shadow-accent/10">
+            <button type="button" onClick={() => setOpen(start + i)} aria-label={`Lihat detail ${c.title}`} className="relative block w-full cursor-zoom-in bg-bg p-3 text-left">
+              <span className="block overflow-hidden rounded-lg border border-line bg-white">
+                <Image src={c.src} alt={c.title} width={600} height={420} unoptimized loading="lazy" className="aspect-[10/7] w-full object-contain transition duration-500 group-hover:scale-[1.03]" />
+              </span>
+              {c.cat && <span className="absolute left-5 top-5 rounded-full border border-line bg-bg/90 px-2.5 py-0.5 text-[11px] font-semibold text-accent backdrop-blur">{c.cat}</span>}
+              <span className="pointer-events-none absolute inset-3 grid place-items-center rounded-lg bg-black/0 opacity-0 transition duration-300 group-hover:bg-black/35 group-hover:opacity-100">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-900 shadow-lg"><Expand size={13} /> Lihat detail</span>
               </span>
             </button>
-            <div className="p-5">
-              <h3 className="font-semibold">{c.title}</h3>
-              {c.text && <p className="mt-1 text-sm text-muted">{c.text}</p>}
-              {(c.time || c.cat) && (
-                <p className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-accent">
-                  {c.time && <span>{c.time}</span>}
-                  {c.cat && <span className="tag">{c.cat}</span>}
-                </p>
-              )}
+            <div className="flex flex-1 flex-col p-5 pt-3">
+              <h3 className="line-clamp-2 min-h-[2.75rem] font-semibold leading-snug">{c.title}</h3>
+              <div className="mt-3 space-y-1.5 text-sm text-muted">
+                {c.text && <p className="flex items-start gap-2"><Building2 size={15} className="mt-0.5 shrink-0" aria-hidden /><span className="line-clamp-1">{c.text}</span></p>}
+                {c.time && <p className="flex items-center gap-2"><CalendarDays size={15} className="shrink-0" aria-hidden />{c.time}</p>}
+              </div>
             </div>
           </article>
         ))}
@@ -125,23 +131,51 @@ export default function CertificateGallery({ items }: { items: Cert[] }) {
       )}
 
       {current && (
-        <div role="dialog" aria-modal="true" aria-label={current.title} className="fixed inset-0 z-[100] flex flex-col bg-black/90 p-4 backdrop-blur-sm" onClick={() => setOpen(null)}>
-          <div className="flex items-center justify-between gap-4 pb-3 text-white" onClick={(e) => e.stopPropagation()}>
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{current.title}</p>
-              <p className="truncate font-mono text-xs text-white/60">{(open ?? 0) + 1} / {list.length}{current.text ? ` · ${current.text}` : ""}{current.time ? ` · ${current.time}` : ""}</p>
+        <div role="dialog" aria-modal="true" aria-label={current.title} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onClick={() => setOpen(null)}>
+          <div className="relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl lg:flex-row" onClick={(e) => e.stopPropagation()}>
+            <div className="flex shrink-0 items-center justify-center bg-bg p-3 sm:p-6 lg:min-h-0 lg:flex-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={current.src} alt={current.title} className="max-h-[38dvh] w-auto max-w-full rounded-lg bg-white object-contain shadow-lg lg:max-h-[80dvh]" />
             </div>
-            <button type="button" onClick={() => setOpen(null)} aria-label="Tutup" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/20 hover:bg-white/10"><X size={18} /></button>
-          </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={current.src} alt={current.title} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full rounded-lg bg-white object-contain" />
-            {list.length > 1 && (
-              <>
-                <button type="button" onClick={(e) => { e.stopPropagation(); move(-1); }} aria-label="Sebelumnya" className="absolute left-0 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10"><ChevronLeft /></button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); move(1); }} aria-label="Berikutnya" className="absolute right-0 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/60 text-white hover:bg-white/10"><ChevronRight /></button>
-              </>
-            )}
+
+            <aside className="flex min-h-0 flex-1 flex-col border-t border-line lg:w-[380px] lg:flex-none lg:border-l lg:border-t-0">
+              <div className="min-h-0 flex-1 overflow-y-auto p-5 pr-14 sm:p-7 sm:pr-14 lg:pr-7">
+                {current.cat && <span className="tag text-accent">{current.cat}</span>}
+                <h3 className="mt-3 text-xl font-bold leading-snug">{current.title}</h3>
+
+                <dl className="mt-5 space-y-3 text-sm">
+                  {current.text && (
+                    <div className="flex items-start gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-muted"><Building2 size={15} /></span>
+                      <div><dt className="text-xs uppercase tracking-wider text-muted">Penerbit</dt><dd className="font-medium">{current.text}</dd></div>
+                    </div>
+                  )}
+                  {current.time && (
+                    <div className="flex items-start gap-3">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line text-muted"><CalendarDays size={15} /></span>
+                      <div><dt className="text-xs uppercase tracking-wider text-muted">Diterbitkan</dt><dd className="font-medium">{current.time}</dd></div>
+                    </div>
+                  )}
+                </dl>
+
+                {current.desc && (
+                  <div className="mt-6 border-t border-line pt-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">Deskripsi</p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{current.desc}</p>
+                  </div>
+                )}
+              </div>
+
+              {list.length > 1 && (
+                <div className="flex items-center justify-between border-t border-line px-5 py-3 sm:px-7">
+                  <button type="button" onClick={() => move(-1)} aria-label="Sebelumnya" className="grid h-9 w-9 place-items-center rounded-lg border border-line transition hover:border-accent hover:text-accent"><ChevronLeft size={16} /></button>
+                  <span className="font-mono text-xs text-muted">{(open ?? 0) + 1} / {list.length}</span>
+                  <button type="button" onClick={() => move(1)} aria-label="Berikutnya" className="grid h-9 w-9 place-items-center rounded-lg border border-line transition hover:border-accent hover:text-accent"><ChevronRight size={16} /></button>
+                </div>
+              )}
+            </aside>
+
+            <button type="button" onClick={() => setOpen(null)} aria-label="Tutup" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-lg border border-line bg-card/90 backdrop-blur transition hover:border-accent hover:text-accent"><X size={16} /></button>
           </div>
         </div>
       )}
