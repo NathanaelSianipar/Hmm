@@ -20,8 +20,16 @@ export const PROFILE = {
 // Foto untuk bagian "Tentang saya". Taruh di folder public (rasio 4:5 paling pas).
 export const ABOUT_PHOTO = "/tentang-2.jpeg";
 
-// Musik latar. Taruh file lagu di public/music (nama sesuai src di bawah).
-export const MUSIC = { title: "September", artist: "Sparky Deathcap", src: "/music/september.mp3" };
+// Playlist musik. Cara mengisi:
+// 1) Taruh file lagu (mp3/m4a/ogg) di folder public/music
+// 2) Tambahkan satu baris baru di daftar di bawah, contoh:
+//    { title: "Judul Lagu", artist: "Nama Artis", src: "/music/nama-file.mp3" },
+// Pengunjung (dan kamu) juga bisa menambah lagu langsung dari pemutar lewat tombol "+",
+// tapi lagu yang ditambah lewat tombol itu hanya bertahan selama halaman terbuka.
+export type Track = { title: string; artist: string; src: string };
+export const MUSIC_PLAYLIST: Track[] = [
+    { title: "September", artist: "Sparky Deathcap", src: "/music/september.mp3" },
+];
 
 export const SKILLS: Record<string, string[]> = {
     "Web Development": ["Laravel", "PHP", "Bootstrap", "AdminLTE", "HTML/CSS", "JavaScript"],

@@ -93,10 +93,11 @@ export default function InteractiveNametag() {
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {["Laravel", "PostgreSQL", "Flutter", "ESP32", "Git"].map((t) => <span key={t} className="tag">{t}</span>)}
             </div>
-            <div className="mt-auto scale-90"><SocialRow /></div>
+            <div className="mt-auto scale-90"><SocialRow expand={false} /></div>
           </div>
         </motion.div>
       </motion.div>
+      <p className="mt-4 font-mono text-xs text-muted max-lg:mt-8">Tarik bebas • Klik untuk memutar</p>
     </div>
   );
 }

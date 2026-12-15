@@ -1,3 +1,7 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
 import { SOCIAL_LINKS } from "@/config";
 
@@ -20,14 +24,49 @@ export function SocialIcon({ name, size = 18 }: { name: SocialKey; size?: number
   );
 }
 
-export function SocialRow() {
+function SocialLink({ k, expand }: { k: SocialKey; expand: boolean }) {
+  const [open, setOpen] = useState(false);
+  const touch = useRef(false);
+  const s = SOCIAL_LINKS[k];
   return (
-    <div className="flex gap-2">
-      {SOCIAL_KEYS.map((k) => (
-        <a key={k} href={SOCIAL_LINKS[k].url} target={k === "email" ? undefined : "_blank"} rel="noreferrer" aria-label={SOCIAL_LINKS[k].label} draggable={false} className="box p-2.5 hover:text-accent">
-          <SocialIcon name={k} />
-        </a>
-      ))}
+    <a
+      href={s.url}
+      target={k === "email" ? undefined : "_blank"}
+      rel="noreferrer"
+      aria-label={`${s.label}: ${s.handle}`}
+      draggable={false}
+      // Kursor: muncul saat diarahkan. Layar sentuh: muncul selama ikon ditahan.
+      onPointerEnter={(e) => { if (e.pointerType !== "touch") setOpen(true); }}
+      onPointerLeave={() => setOpen(false)}
+      onPointerDown={(e) => { touch.current = e.pointerType === "touch"; if (touch.current) setOpen(true); }}
+      onPointerUp={() => { if (touch.current) setOpen(false); }}
+      onPointerCancel={() => setOpen(false)}
+      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setOpen(true); }}
+      onBlur={() => setOpen(false)}
+      onContextMenu={(e) => { if (touch.current) e.preventDefault(); }}
+      className="box flex select-none items-center p-2.5 hover:text-accent [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
+    >
+      <SocialIcon name={k} />
+      {expand && (
+        <motion.span
+          aria-hidden
+          initial={false}
+          animate={{ width: open ? "auto" : 0, opacity: open ? 1 : 0, marginLeft: open ? 8 : 0 }}
+          transition={{ type: "spring", stiffness: 420, damping: 36 }}
+          className="overflow-hidden whitespace-nowrap text-sm font-medium"
+        >
+          {s.handle}
+        </motion.span>
+      )}
+    </a>
+  );
+}
+
+// expand: username/email muncul di samping ikon saat di-hover atau ditahan, ikon di sebelahnya ikut bergeser.
+export function SocialRow({ expand = true }: { expand?: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {SOCIAL_KEYS.map((k) => <SocialLink key={k} k={k} expand={expand} />)}
     </div>
   );
 }
