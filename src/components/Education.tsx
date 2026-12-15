@@ -2,7 +2,7 @@ import Image from "next/image";
 
 // Ganti isi [ ] dan arahkan "logo" ke file di folder public.
 const SCHOOLS = [
-  { logo: "/logo-kampus.svg", name: "Institut Teknologi Del", major: "DIII in Information Technology", period: "2025 – sekarang | Aktif" },
+  { logo: "/logo-kampus.svg", name: "Institut Teknologi Del", major: "DIII Information Technology", period: "2025 – sekarang | Aktif" },
   { logo: "/logo-sma.svg", name: "SMA Negeri 2 Kota Jambi", major: "Saintek", period: "2022 – 2025 | Lulus" },
 ];
 

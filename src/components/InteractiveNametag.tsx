@@ -97,7 +97,6 @@ export default function InteractiveNametag() {
           </div>
         </motion.div>
       </motion.div>
-      <p className="mt-4 font-mono text-xs text-muted max-lg:mt-8">Tarik bebas • Klik untuk memutar</p>
     </div>
   );
 }

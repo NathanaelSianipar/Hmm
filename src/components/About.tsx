@@ -10,7 +10,7 @@ export default function About() {
       <div>
         <h3 className="text-2xl font-bold">Halo, saya Nathanael</h3>
         <div className="mt-4 space-y-3 text-muted">
-          <p>Saya mahasiswa Software Engineering / Informatika yang mempelajari cara membangun perangkat lunak, mulai dari memahami kebutuhan, merancang basis data, sampai implementasi.</p>
+          <p>Saya mahasiswa Institut Teknologi Del dengan prodi Teknologi Informasi yang mempelajari cara membangun perangkat lunak, mulai dari memahami kebutuhan, merancang basis data, sampai implementasi.</p>
           <p>Saat memecahkan masalah, saya membaginya menjadi bagian kecil, memodelkan datanya, lalu menguji solusi secara bertahap.</p>
           <p>Minat saya ada di titik temu web, data, mobile, dan perangkat fisik: dari aplikasi Laravel sampai sensor ESP32 yang mengirim data menjadi informasi berguna.</p>
         </div>

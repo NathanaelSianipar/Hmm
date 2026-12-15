@@ -49,7 +49,7 @@ export const PROJECTS = [
 ];
 
 export const TIMELINE = [
-    { time: "2025 – sekarang", title: "DIII in Information Technology", text: "Institut Teknologi Del. Fokus pada web, basis data, dan IoT." },
+    { time: "2025 – sekarang", title: "DIII Information Technology", text: "Institut Teknologi Del. Fokus pada web, basis data, dan IoT." },
     { time: "[Tahun]", title: "Proyek kolaborasi tim", text: "[Nama proyek, peranmu, dan hasilnya]." },
     { time: "[Tahun]", title: "Sertifikasi Flutter", text: "[Nama penerbit sertifikat]." },
     { time: "[Tahun]", title: "Sertifikasi IoT", text: "[Nama penerbit sertifikat]." },

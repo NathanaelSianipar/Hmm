@@ -3,7 +3,7 @@ export const BIODATA: [string, string][] = [
   ["Nama", "Nathanael Septian Sianipar"],
   ["Status", "Mahasiswa Aktif"],
   ["Program studi", "D3 Teknologi Informasi"],
-  ["Kampus", "Institut Teknologi Informasi"],
+  ["Kampus", "Institut Teknologi Del"],
   ["Semester", "3"],
   ["Tempat, tanggal lahir", "Jambi, 22 - 09 - 2007"],
   ["Domisili", "Kota Jambi"],
