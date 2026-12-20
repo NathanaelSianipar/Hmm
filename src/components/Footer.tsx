@@ -1,5 +1,5 @@
 import { ArrowUp } from "lucide-react";
-import { PROFILE, SOCIAL_LINKS } from "@/config";
+import { PROFILE } from "@/config";
 import { SocialRow } from "./Icons";
 
 const LINKS = ["Tentang", "Keahlian", "Pendidikan", "Proyek", "Pengalaman", "Sertifikat", "Kontak"];
@@ -21,14 +21,16 @@ export default function Footer() {
         </nav>
         <div>
           <h3 className="mb-3 font-semibold">Mari berkolaborasi</h3>
-          <p className="text-sm text-muted">Terbuka untuk proyek dan kerja sama.</p>
-          <a href={SOCIAL_LINKS.email.url} className="mt-2 block break-all font-mono text-sm text-accent">{SOCIAL_LINKS.email.handle}</a>
+          <p className="max-w-xs text-sm text-muted">Terbuka untuk proyek, magang, dan kerja sama.</p>
           <a href="#kontak" className="btn mt-4">Hubungi saya</a>
         </div>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-sm text-muted max-md:pb-24">
           <p>© 2026 {PROFILE.name}. Hak cipta dilindungi.</p>
+          <a href="#" className="inline-flex items-center gap-1.5 hover:text-accent" aria-label="Kembali ke atas">
+            Kembali ke atas <ArrowUp size={14} aria-hidden />
+          </a>
         </div>
       </div>
     </footer>

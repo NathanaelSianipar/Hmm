@@ -44,25 +44,26 @@ function SocialLink({ k, expand }: { k: SocialKey; expand: boolean }) {
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setOpen(true); }}
       onBlur={() => setOpen(false)}
       onContextMenu={(e) => { if (touch.current) e.preventDefault(); }}
-      className="box flex select-none items-center p-2.5 hover:text-accent [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
+      className="box relative flex h-11 w-11 select-none items-center justify-center transition-colors hover:text-accent focus-visible:text-accent [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
     >
       <SocialIcon name={k} />
       {expand && (
+        // Tooltip melayang (absolute) agar tidak menggeser ikon lain saat muncul.
         <motion.span
           aria-hidden
           initial={false}
-          animate={{ width: open ? "auto" : 0, opacity: open ? 1 : 0, marginLeft: open ? 8 : 0 }}
-          transition={{ type: "spring", stiffness: 420, damping: 36 }}
-          className="overflow-hidden whitespace-nowrap text-sm font-medium"
+          animate={{ opacity: open ? 1 : 0, y: open ? 0 : 4 }}
+          transition={{ duration: 0.15 }}
+          className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium text-accent shadow-lg"
         >
-          {s.handle}
+          {k === "email" ? "Kirim email" : s.handle}
         </motion.span>
       )}
     </a>
   );
 }
 
-// expand: username/email muncul di samping ikon saat di-hover atau ditahan, ikon di sebelahnya ikut bergeser.
+// expand: username muncul sebagai tooltip di atas ikon saat di-hover atau ditahan (tanpa menggeser ikon lain).
 export function SocialRow({ expand = true }: { expand?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
