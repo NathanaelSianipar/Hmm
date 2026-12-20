@@ -1,10 +1,9 @@
 "use client";
 
-import { createElement, FormEvent, useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Briefcase, Clock, Code2, Database, Handshake, Laptop, MapPin, MessageCircle, Send, Smartphone } from "lucide-react";
+import { createElement, FormEvent, useEffect, useRef, useState, type PointerEvent } from "react";
+import { ArrowRight, Briefcase, Clock, Code2, Database, Handshake, Laptop, MapPin, MessageCircle, Send, Smartphone } from "lucide-react";
 import { SOCIAL_LINKS } from "@/config";
 import { fill, useI18n } from "@/i18n";
-import { SOCIAL_KEYS, SocialIcon } from "./Icons";
 
 const TOPIC_ICONS = [Handshake, Briefcase, Laptop, MessageCircle];
 const FOCUS_ICONS = [Code2, Database, Smartphone];
@@ -29,7 +28,11 @@ const CSS = `
 .c-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .c-track{display:flex;width:max-content;animation:c-run 32s linear infinite}
 @keyframes c-run{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.c-blob,.c-border,.c-grad,.c-shine::after,.c-track{animation:none}}
+.c-line{opacity:0;animation:c-in .5s ease-out forwards}
+@keyframes c-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.c-caret{display:inline-block;width:8px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:c-blink 1s steps(2) infinite}
+@keyframes c-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.c-line{opacity:1;animation:none}.c-caret{animation:none}.c-blob,.c-border,.c-grad,.c-shine::after,.c-track{animation:none}}
 `;
 
 export default function Contact() {
@@ -38,6 +41,14 @@ export default function Contact() {
   const [topic, setTopic] = useState(0);
   const [msg, setMsg] = useState("");
   const [time, setTime] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+
+  // Cahaya lembut mengikuti kursor di dalam kartu.
+  const spot = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    box.current?.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    box.current?.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
 
   // Jam setempat (WIB) ditulis di browser supaya tidak berbeda dengan hasil render server.
   useEffect(() => {
@@ -58,9 +69,10 @@ export default function Contact() {
   };
 
   return (
-    <div className="relative isolate overflow-hidden rounded-3xl border border-line bg-card">
+    <div ref={box} onPointerMove={spot} className="group relative isolate overflow-hidden rounded-3xl border border-line bg-card">
       <style>{CSS}</style>
 
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(520px_circle_at_var(--mx,50%)_var(--my,50%),color-mix(in_srgb,var(--accent)_16%,transparent),transparent_45%)]" />
       {/* Latar: cahaya bergerak + kisi tipis */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="c-blob absolute -left-24 -top-28 h-80 w-80 rounded-full bg-accent/25 blur-3xl" />
@@ -91,7 +103,26 @@ export default function Contact() {
           </h3>
           <p className="mt-5 max-w-lg leading-relaxed text-muted">{c.intro}</p>
 
-          <ul className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-bg/70 shadow-xl shadow-accent/5 backdrop-blur" aria-hidden>
+            <div className="flex items-center gap-1.5 border-b border-line px-4 py-2.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              <span className="ml-3 font-mono text-[11px] text-muted">contact.sh</span>
+            </div>
+            <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 sm:text-[13px]">
+              <span className="c-line block" style={{ animationDelay: "0.2s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> whoami</span>
+              <span className="c-line block" style={{ animationDelay: "0.8s" }}>Nathanael Septian Sianipar</span>
+              <span className="c-line block" style={{ animationDelay: "1.4s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> cat status.json</span>
+              <span className="c-line block text-muted" style={{ animationDelay: "2s" }}>{"{"}</span>
+              <span className="c-line block" style={{ animationDelay: "2.3s" }}>{"  "}<span className="text-accent">&quot;status&quot;</span>: <span className="text-emerald-500">&quot;open_to_opportunities&quot;</span>,</span>
+              <span className="c-line block" style={{ animationDelay: "2.6s" }}>{"  "}<span className="text-accent">&quot;role&quot;</span>: <span className="text-emerald-500">&quot;full-stack developer&quot;</span>,</span>
+              <span className="c-line block" style={{ animationDelay: "2.9s" }}>{"  "}<span className="text-accent">&quot;location&quot;</span>: <span className="text-emerald-500">&quot;Jambi, ID&quot;</span>,</span>
+              <span className="c-line block" style={{ animationDelay: "3.2s" }}>{"  "}<span className="text-accent">&quot;languages&quot;</span>: [<span className="text-emerald-500">&quot;id&quot;</span>, <span className="text-emerald-500">&quot;en&quot;</span>, <span className="text-emerald-500">&quot;de&quot;</span>]</span>
+              <span className="c-line block text-muted" style={{ animationDelay: "3.5s" }}>{"}"}</span>
+              <span className="c-line block" style={{ animationDelay: "4s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> <span className="c-caret" /></span>
+            </pre>
+          </div>
+
+          <ul className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
             {c.focus.map(({ title, text }, i) => (
               <li key={title} className="group rounded-2xl border border-line bg-bg/50 p-4 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-lg hover:shadow-accent/10">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent transition group-hover:bg-accent group-hover:text-on">
@@ -102,31 +133,6 @@ export default function Contact() {
               </li>
             ))}
           </ul>
-
-          <p className={`${LABEL} mt-9`}>{c.findMe}</p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {SOCIAL_KEYS.map((k) => {
-              const s = SOCIAL_LINKS[k];
-              return (
-                <a
-                  key={k}
-                  href={s.url}
-                  target={k === "email" ? undefined : "_blank"}
-                  rel="noreferrer"
-                  className="group flex items-center gap-3 rounded-xl border border-line bg-bg/50 p-3 backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg hover:shadow-accent/10"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line text-fg transition group-hover:border-accent group-hover:bg-accent group-hover:text-on">
-                    <SocialIcon name={k} size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block text-sm font-semibold">{s.label}</span>
-                    <span className="block truncate text-xs text-muted">{k === "email" ? t.common.sendEmail : s.handle}</span>
-                  </span>
-                  <ArrowUpRight size={16} className="shrink-0 text-muted opacity-0 transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent group-hover:opacity-100" aria-hidden />
-                </a>
-              );
-            })}
-          </div>
         </div>
 
         {/* Kanan: formulir dengan bingkai gradasi berputar */}
