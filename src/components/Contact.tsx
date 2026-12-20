@@ -1,9 +1,10 @@
 "use client";
 
-import { createElement, FormEvent, useEffect, useRef, useState, type PointerEvent } from "react";
+import { createElement, FormEvent, useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, Briefcase, Clock, Code2, Database, Handshake, Laptop, MapPin, MessageCircle, Send, Smartphone } from "lucide-react";
 import { SOCIAL_LINKS } from "@/config";
 import { fill, useI18n } from "@/i18n";
+import Buddy, { type Mood } from "./Buddy";
 
 const TOPIC_ICONS = [Handshake, Briefcase, Laptop, MessageCircle];
 const FOCUS_ICONS = [Code2, Database, Smartphone];
@@ -28,11 +29,7 @@ const CSS = `
 .c-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .c-track{display:flex;width:max-content;animation:c-run 32s linear infinite}
 @keyframes c-run{to{transform:translateX(-50%)}}
-.c-line{opacity:0;animation:c-in .5s ease-out forwards}
-@keyframes c-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.c-caret{display:inline-block;width:8px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:c-blink 1s steps(2) infinite}
-@keyframes c-blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.c-line{opacity:1;animation:none}.c-caret{animation:none}.c-blob,.c-border,.c-grad,.c-shine::after,.c-track{animation:none}}
+@media (prefers-reduced-motion:reduce){.c-blob,.c-border,.c-grad,.c-shine::after,.c-track{animation:none}}
 `;
 
 export default function Contact() {
@@ -42,12 +39,99 @@ export default function Contact() {
   const [msg, setMsg] = useState("");
   const [time, setTime] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const charEl = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const awayRef = useRef(false);
+  const timers = useRef<{ wave?: ReturnType<typeof setTimeout>; jump?: ReturnType<typeof setTimeout>; home?: ReturnType<typeof setTimeout> }>({});
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [ready, setReady] = useState(false);
+  const [away, setAway] = useState(false);
+  const [homing, setHoming] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [waving, setWaving] = useState(false);
+  const [jumping, setJumping] = useState(false);
+  const [lifted, setLifted] = useState(false);
 
-  // Cahaya lembut mengikuti kursor di dalam kartu.
-  const spot = (e: PointerEvent<HTMLDivElement>) => {
+  const mood: Mood = lifted ? "lift" : jumping ? "jump" : waving ? "wave" : focused ? "smile" : "idle";
+  const say = lifted ? "" : jumping ? c.thanks : waving ? c.bye : "";
+
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const setLook = (x: number, y: number) => {
+    svg.current?.style.setProperty("--lx", x.toFixed(3));
+    svg.current?.style.setProperty("--ly", y.toFixed(3));
+  };
+
+  // Tempat "rumah" tokoh = lantai di panel kiri. Kalau sudah dipindah pengunjung, posisinya hanya dijaga tetap di dalam kotak.
+  const place = useCallback(() => {
+    const card = box.current, st = stage.current, ch = charEl.current;
+    if (!card || !st || !ch) return;
+    const cr = card.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    const w = ch.offsetWidth, h = ch.offsetHeight;
+    const home = { x: sr.left - cr.left + (sr.width - w) / 2, y: sr.bottom - cr.top - h - 12 };
+    setPos((p) => (awayRef.current ? { x: clamp(p.x, 0, cr.width - w), y: clamp(p.y, 0, cr.height - h) } : home));
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    place();
+    const ro = new ResizeObserver(place);
+    if (box.current) ro.observe(box.current);
+    if (stage.current) ro.observe(stage.current);
+    const tm = timers.current;
+    return () => { ro.disconnect(); clearTimeout(tm.wave); clearTimeout(tm.jump); clearTimeout(tm.home); };
+  }, [place]);
+
+  // Mata dan kepala mengikuti kursor selama kursor ada di dalam kotak; spotlight ikut bergerak.
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     box.current?.style.setProperty("--mx", `${e.clientX - r.left}px`);
     box.current?.style.setProperty("--my", `${e.clientY - r.top}px`);
+    const ch = charEl.current;
+    if (!ch) return;
+    const cr = ch.getBoundingClientRect();
+    const x = e.clientX - (cr.left + cr.width / 2), y = e.clientY - (cr.top + cr.height * 0.4);
+    const d = Math.hypot(x, y) || 1, k = Math.min(d / 140, 1);
+    setLook((x / d) * k, (y / d) * k);
+  };
+  const onEnter = () => { clearTimeout(timers.current.wave); setWaving(false); };
+  // Kursor keluar dari kotak: tokoh melambaikan tangan (hanya untuk mouse).
+  const onLeave = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || drag.current) return;
+    setLook(0, 0);
+    setWaving(true);
+    clearTimeout(timers.current.wave);
+    timers.current.wave = setTimeout(() => setWaving(false), 2400);
+  };
+
+  // Seret tokoh: posisinya dibatasi ukuran kotak, jadi kalau ditarik keluar ia "tersangkut" di tepi.
+  const dragStart = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !box.current) return;
+    e.preventDefault();
+    const cr = box.current.getBoundingClientRect();
+    drag.current = { dx: e.clientX - cr.left - pos.x, dy: e.clientY - cr.top - pos.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    awayRef.current = true;
+    setAway(true);
+    setHoming(false);
+    setLifted(true);
+    setLook(0, 0);
+  };
+  const dragMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current, card = box.current, ch = charEl.current;
+    if (!d || !card || !ch) return;
+    const cr = card.getBoundingClientRect();
+    setPos({ x: clamp(e.clientX - cr.left - d.dx, 0, cr.width - ch.offsetWidth), y: clamp(e.clientY - cr.top - d.dy, 0, cr.height - ch.offsetHeight) });
+  };
+  const dragEnd = () => { drag.current = null; setLifted(false); };
+  const bringHome = () => {
+    awayRef.current = false;
+    setAway(false);
+    setHoming(true);
+    place();
+    clearTimeout(timers.current.home);
+    timers.current.home = setTimeout(() => setHoming(false), 700);
   };
 
   // Jam setempat (WIB) ditulis di browser supaya tidak berbeda dengan hasil render server.
@@ -65,11 +149,14 @@ export default function Contact() {
     const d = new FormData(e.currentTarget);
     const subject = encodeURIComponent(fill(c.subject, { topic: c.topics[topic], name: String(d.get("nama")) }));
     const body = encodeURIComponent(`${d.get("pesan")}\n\n${c.greet}\n${d.get("nama")}\n${d.get("email")}`);
+    setJumping(true);
+    clearTimeout(timers.current.jump);
+    timers.current.jump = setTimeout(() => setJumping(false), 2800);
     window.location.href = `${SOCIAL_LINKS.email.url}?subject=${subject}&body=${body}`;
   };
 
   return (
-    <div ref={box} onPointerMove={spot} className="group relative isolate overflow-hidden rounded-3xl border border-line bg-card">
+    <div ref={box} onPointerMove={onMove} onPointerEnter={onEnter} onPointerLeave={onLeave} className="group relative isolate overflow-hidden rounded-3xl border border-line bg-card">
       <style>{CSS}</style>
 
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [background:radial-gradient(520px_circle_at_var(--mx,50%)_var(--my,50%),color-mix(in_srgb,var(--accent)_16%,transparent),transparent_45%)]" />
@@ -103,23 +190,15 @@ export default function Contact() {
           </h3>
           <p className="mt-5 max-w-lg leading-relaxed text-muted">{c.intro}</p>
 
-          <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-bg/70 shadow-xl shadow-accent/5 backdrop-blur" aria-hidden>
-            <div className="flex items-center gap-1.5 border-b border-line px-4 py-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-yellow-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-              <span className="ml-3 font-mono text-[11px] text-muted">contact.sh</span>
+          <div ref={stage} className="relative mt-8 h-52 overflow-hidden rounded-2xl border border-line bg-bg/50 backdrop-blur">
+            <div aria-hidden className="absolute inset-x-6 bottom-[19px] h-px bg-line" />
+            <div className="absolute left-4 top-3 z-10 font-mono text-[11px] text-muted">
+              {away ? (
+                <button type="button" onClick={bringHome} className="rounded-md border border-line px-2 py-1 transition hover:border-accent/60 hover:text-accent">↺ {c.home}</button>
+              ) : (
+                c.drag
+              )}
             </div>
-            <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 sm:text-[13px]">
-              <span className="c-line block" style={{ animationDelay: "0.2s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> whoami</span>
-              <span className="c-line block" style={{ animationDelay: "0.8s" }}>Nathanael Septian Sianipar</span>
-              <span className="c-line block" style={{ animationDelay: "1.4s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> cat status.json</span>
-              <span className="c-line block text-muted" style={{ animationDelay: "2s" }}>{"{"}</span>
-              <span className="c-line block" style={{ animationDelay: "2.3s" }}>{"  "}<span className="text-accent">&quot;status&quot;</span>: <span className="text-emerald-500">&quot;open_to_opportunities&quot;</span>,</span>
-              <span className="c-line block" style={{ animationDelay: "2.6s" }}>{"  "}<span className="text-accent">&quot;role&quot;</span>: <span className="text-emerald-500">&quot;full-stack developer&quot;</span>,</span>
-              <span className="c-line block" style={{ animationDelay: "2.9s" }}>{"  "}<span className="text-accent">&quot;location&quot;</span>: <span className="text-emerald-500">&quot;Jambi, ID&quot;</span>,</span>
-              <span className="c-line block" style={{ animationDelay: "3.2s" }}>{"  "}<span className="text-accent">&quot;languages&quot;</span>: [<span className="text-emerald-500">&quot;id&quot;</span>, <span className="text-emerald-500">&quot;en&quot;</span>, <span className="text-emerald-500">&quot;de&quot;</span>]</span>
-              <span className="c-line block text-muted" style={{ animationDelay: "3.5s" }}>{"}"}</span>
-              <span className="c-line block" style={{ animationDelay: "4s" }}><span className="text-emerald-500">~/nathanael</span> <span className="text-muted">$</span> <span className="c-caret" /></span>
-            </pre>
           </div>
 
           <ul className="mt-5 grid gap-3 sm:grid-cols-3 lg:mt-auto lg:grid-cols-1 lg:pt-5 xl:grid-cols-3">
@@ -137,7 +216,7 @@ export default function Contact() {
 
         {/* Kanan: formulir dengan bingkai gradasi berputar */}
         <div className="c-border rounded-3xl p-px shadow-2xl shadow-accent/10">
-          <form onSubmit={send} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
+          <form onSubmit={send} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
             <div className="flex items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-on shadow-lg shadow-accent/30"><Send size={20} aria-hidden /></span>
               <div>
@@ -203,6 +282,23 @@ export default function Contact() {
             </button>
           </form>
         </div>
+      </div>
+
+      {/* Tokoh: bisa diseret, tapi tidak bisa keluar dari kotak ini */}
+      <div
+        ref={charEl}
+        onPointerDown={dragStart}
+        onPointerMove={dragMove}
+        onPointerUp={dragEnd}
+        onPointerCancel={dragEnd}
+        title={c.drag}
+        style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: ready ? 1 : 0, transition: homing ? "transform .65s cubic-bezier(.2,.9,.25,1)" : "none" }}
+        className={`absolute left-0 top-0 z-30 h-[148px] w-[104px] touch-none select-none ${lifted ? "cursor-grabbing" : "cursor-grab"}`}
+      >
+        {say && (
+          <span className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold shadow-lg ${pos.y < 44 ? "top-full mt-1" : "bottom-full mb-1"}`}>{say}</span>
+        )}
+        <Buddy mood={mood} rootRef={svg} />
       </div>
 
       {/* Pita teknologi berjalan */}
