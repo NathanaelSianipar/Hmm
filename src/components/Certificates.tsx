@@ -8,8 +8,10 @@ const EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
 // Pencocokan longgar: abaikan huruf besar/kecil, spasi, dan tanda baca.
 const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "");
 const LOOKUP = new Map<string, CertInfo>();
+const KEY_OF = new Map<CertInfo, string>();
 for (const [key, info] of Object.entries(CERT_INFO)) {
   LOOKUP.set(norm(key), info);
+  KEY_OF.set(info, key);
   if (info.title && !LOOKUP.has(norm(info.title))) LOOKUP.set(norm(info.title), info);
 }
 
@@ -27,7 +29,7 @@ function load(): Cert[] {
       // Cari berdasarkan nama file persis, lalu nama file tanpa angka urutan, lalu judul.
       const info = CERT_INFO[key] ?? LOOKUP.get(norm(key)) ?? LOOKUP.get(norm(autoTitle0)) ?? {};
       const autoTitle = key.replace(/^\d+[-_.\s]*/, "").replace(/[-_]+/g, " ").trim() || key;
-      return { src: `/sertifikat/${encodeURIComponent(file)}`, title: info.title ?? autoTitle, text: info.text, time: info.time, cat: info.cat, desc: info.desc };
+      return { id: KEY_OF.get(info), src: `/sertifikat/${encodeURIComponent(file)}`, title: info.title ?? autoTitle, text: info.text, time: info.time, cat: info.cat, desc: info.desc };
     });
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Link2, ListMusic, Music, Pause, Play, Plus, SkipBack, SkipForward, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
 import { MUSIC_PLAYLIST, type Track } from "@/config";
+import { fill, useI18n } from "@/i18n";
 
 type Item = Track & { id: string; added?: boolean; blob?: boolean };
 
@@ -25,6 +26,8 @@ const baseName = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")
 
 // Browser memblokir putar otomatis, jadi lagu baru berbunyi setelah pengunjung menekan tombol putar.
 export default function MusicPlayer() {
+  const { t } = useI18n();
+  const m = t.music;
   const audio = useRef<HTMLAudioElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const wantPlay = useRef(false);
@@ -87,7 +90,7 @@ export default function MusicPlayer() {
       if (!f.type.startsWith("audio/")) return;
       const url = URL.createObjectURL(f);
       blobs.current.push(url);
-      items.push({ id: `add-${uid.current++}`, title: baseName(f.name) || "Tanpa judul", artist: "Dari perangkat", src: url, added: true, blob: true });
+      items.push({ id: `add-${uid.current++}`, title: baseName(f.name) || m.untitled, artist: m.fromDevice, src: url, added: true, blob: true });
     });
     if (!items.length) return;
     const first = tracks.length;
@@ -99,7 +102,7 @@ export default function MusicPlayer() {
   const addUrl = () => {
     const src = draft.src.trim();
     if (!/^(https?:\/\/|\/)/i.test(src)) return;
-    const item: Item = { id: `add-${uid.current++}`, title: draft.title.trim() || baseName(src.split("/").pop() ?? "") || "Tanpa judul", artist: draft.artist.trim() || "Tautan", src, added: true };
+    const item: Item = { id: `add-${uid.current++}`, title: draft.title.trim() || baseName(src.split("/").pop() ?? "") || m.untitled, artist: draft.artist.trim() || m.linkArtist, src, added: true };
     const first = tracks.length;
     setTracks((t) => [...t, item]);
     setDraft({ title: "", artist: "", src: "" });
@@ -147,14 +150,14 @@ export default function MusicPlayer() {
             transition={{ duration: 0.18 }}
             className="box w-80 max-w-full origin-bottom-left p-4 shadow-2xl backdrop-blur"
             role="region"
-            aria-label="Pemutar musik"
+            aria-label={m.player}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-semibold">{cur?.title ?? "Playlist kosong"}</p>
-                <p className="truncate text-xs text-muted">{bad ? "File lagu tidak ditemukan" : cur?.artist ?? "Tambahkan lagu dengan tombol +"}</p>
+                <p className="truncate font-semibold">{cur?.title ?? m.empty}</p>
+                <p className="truncate text-xs text-muted">{bad ? m.missing : cur?.artist ?? m.addHint}</p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Tutup pemutar" className="shrink-0 rounded p-1 text-muted hover:text-accent"><ChevronDown size={18} /></button>
+              <button type="button" onClick={() => setOpen(false)} aria-label={m.close} className="shrink-0 rounded p-1 text-muted hover:text-accent"><ChevronDown size={18} /></button>
             </div>
 
             <div className="mt-3 flex items-center gap-2 font-mono text-[11px] text-muted">
@@ -162,65 +165,65 @@ export default function MusicPlayer() {
               <input
                 type="range" min={0} max={duration || 0} step={0.1} value={Math.min(time, duration || 0)} disabled={!duration}
                 onChange={(e) => { const a = audio.current; if (a) { a.currentTime = Number(e.target.value); setTime(a.currentTime); } }}
-                aria-label="Posisi lagu" className="range min-w-0 flex-1 disabled:opacity-50"
+                aria-label={m.seek} className="range min-w-0 flex-1 disabled:opacity-50"
               />
               <span className="w-8">{fmt(duration)}</span>
             </div>
 
             <div className="mt-2 flex items-center justify-center gap-3">
-              <button type="button" onClick={() => go(index - 1, playing)} disabled={tracks.length < 2} aria-label="Lagu sebelumnya" className="rounded p-2 hover:text-accent disabled:opacity-40"><SkipBack size={18} /></button>
-              <button type="button" onClick={toggle} disabled={!cur || bad} aria-label={playing ? "Jeda" : "Putar"} className="grid h-11 w-11 place-items-center rounded-full bg-accent text-on disabled:opacity-50">
+              <button type="button" onClick={() => go(index - 1, playing)} disabled={tracks.length < 2} aria-label={m.prev} className="rounded p-2 hover:text-accent disabled:opacity-40"><SkipBack size={18} /></button>
+              <button type="button" onClick={toggle} disabled={!cur || bad} aria-label={playing ? m.pause : m.play} className="grid h-11 w-11 place-items-center rounded-full bg-accent text-on disabled:opacity-50">
                 {playing ? <Pause size={18} /> : <Play size={18} className="translate-x-px" />}
               </button>
-              <button type="button" onClick={() => go(index + 1, playing)} disabled={tracks.length < 2} aria-label="Lagu berikutnya" className="rounded p-2 hover:text-accent disabled:opacity-40"><SkipForward size={18} /></button>
+              <button type="button" onClick={() => go(index + 1, playing)} disabled={tracks.length < 2} aria-label={m.next} className="rounded p-2 hover:text-accent disabled:opacity-40"><SkipForward size={18} /></button>
             </div>
 
             <div className="mt-2 flex items-center gap-2 text-muted">
-              <button type="button" onClick={() => setVolume((v) => (v > 0 ? 0 : 0.5))} aria-label={volume > 0 ? "Bisukan" : "Nyalakan suara"} className="hover:text-accent">
+              <button type="button" onClick={() => setVolume((v) => (v > 0 ? 0 : 0.5))} aria-label={volume > 0 ? m.mute : m.unmute} className="hover:text-accent">
                 {volume > 0 ? <Volume2 size={16} /> : <VolumeX size={16} />}
               </button>
-              <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="Volume" className="range w-full" />
+              <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label={m.volume} className="range w-full" />
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-              <span className="flex items-center gap-1.5 text-xs font-semibold"><ListMusic size={14} />Playlist ({tracks.length})</span>
+              <span className="flex items-center gap-1.5 text-xs font-semibold"><ListMusic size={14} />{m.playlist} ({tracks.length})</span>
               <div className="flex gap-1">
-                <button type="button" onClick={() => fileInput.current?.click()} aria-label="Tambah lagu dari perangkat" title="Tambah dari perangkat" className="rounded p-1.5 text-muted hover:text-accent"><Upload size={15} /></button>
-                <button type="button" onClick={() => setForm((f) => !f)} aria-expanded={form} aria-label="Tambah lagu dari tautan" title="Tambah dari tautan" className={`rounded p-1.5 hover:text-accent ${form ? "text-accent" : "text-muted"}`}><Link2 size={15} /></button>
+                <button type="button" onClick={() => fileInput.current?.click()} aria-label={m.addDeviceAria} title={m.addDevice} className="rounded p-1.5 text-muted hover:text-accent"><Upload size={15} /></button>
+                <button type="button" onClick={() => setForm((f) => !f)} aria-expanded={form} aria-label={m.addLinkAria} title={m.addLink} className={`rounded p-1.5 hover:text-accent ${form ? "text-accent" : "text-muted"}`}><Link2 size={15} /></button>
               </div>
               <input ref={fileInput} type="file" accept="audio/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             </div>
 
             {form && (
               <div className="mt-2 space-y-2">
-                <input className="field !py-1.5 text-sm" placeholder="Judul lagu" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-                <input className="field !py-1.5 text-sm" placeholder="Artis" value={draft.artist} onChange={(e) => setDraft({ ...draft, artist: e.target.value })} />
-                <input className="field !py-1.5 text-sm" placeholder="Tautan mp3 (https://… atau /music/lagu.mp3)" value={draft.src} onChange={(e) => setDraft({ ...draft, src: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") addUrl(); }} />
-                <button type="button" onClick={addUrl} className="btn w-full justify-center"><Plus size={15} />Tambah</button>
+                <input className="field !py-1.5 text-sm" placeholder={m.titlePh} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                <input className="field !py-1.5 text-sm" placeholder={m.artistPh} value={draft.artist} onChange={(e) => setDraft({ ...draft, artist: e.target.value })} />
+                <input className="field !py-1.5 text-sm" placeholder={m.urlPh} value={draft.src} onChange={(e) => setDraft({ ...draft, src: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") addUrl(); }} />
+                <button type="button" onClick={addUrl} className="btn w-full justify-center"><Plus size={15} />{m.add}</button>
               </div>
             )}
 
             <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto pr-1">
-              {tracks.map((t, i) => {
+              {tracks.map((tr, i) => {
                 const on = i === index;
                 return (
-                  <li key={t.id} className={`flex items-center gap-1 rounded-lg ${on ? "bg-accent/10" : "hover:bg-line/50"}`}>
+                  <li key={tr.id} className={`flex items-center gap-1 rounded-lg ${on ? "bg-accent/10" : "hover:bg-line/50"}`}>
                     <button type="button" onClick={() => (on ? toggle() : go(i))} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left">
                       <span className="grid w-4 shrink-0 place-items-center text-accent">
                         {on && playing ? <span className="eq" data-on aria-hidden><i /><i /><i /></span> : on ? <Play size={12} /> : <span className="text-xs text-muted">{i + 1}</span>}
                       </span>
                       <span className="min-w-0 leading-tight">
-                        <span className={`block truncate text-sm ${on ? "font-semibold text-accent" : ""}`}>{t.title}</span>
-                        <span className="block truncate text-xs text-muted">{missing.has(t.id) ? "File tidak ditemukan" : t.artist}</span>
+                        <span className={`block truncate text-sm ${on ? "font-semibold text-accent" : ""}`}>{tr.title}</span>
+                        <span className="block truncate text-xs text-muted">{missing.has(tr.id) ? m.notFoundShort : tr.artist}</span>
                       </span>
                     </button>
-                    {t.added && (
-                      <button type="button" onClick={() => remove(i)} aria-label={`Hapus ${t.title}`} className="shrink-0 rounded p-1.5 text-muted hover:text-accent"><Trash2 size={14} /></button>
+                    {tr.added && (
+                      <button type="button" onClick={() => remove(i)} aria-label={fill(m.remove, { title: tr.title })} className="shrink-0 rounded p-1.5 text-muted hover:text-accent"><Trash2 size={14} /></button>
                     )}
                   </li>
                 );
               })}
-              {!tracks.length && <li className="px-2 py-3 text-center text-xs text-muted">Belum ada lagu.</li>}
+              {!tracks.length && <li className="px-2 py-3 text-center text-xs text-muted">{m.none}</li>}
             </ul>
           </motion.div>
         )}
@@ -231,7 +234,7 @@ export default function MusicPlayer() {
           type="button"
           onClick={toggle}
           disabled={!cur || bad}
-          aria-label={playing ? `Jeda ${cur?.title}` : `Putar ${cur?.title ?? "musik"}${cur ? ` oleh ${cur.artist}` : ""}`}
+          aria-label={playing ? fill(m.pauseNamed, { title: cur?.title ?? "" }) : `${cur ? fill(m.playNamed, { title: cur.title }) : m.playMusic}${cur ? fill(m.by, { artist: cur.artist }) : ""}`}
           aria-pressed={playing}
           className="flex min-w-0 items-center gap-3 pr-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -239,14 +242,14 @@ export default function MusicPlayer() {
             {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}
           </span>
           <span className="min-w-0 text-left leading-tight">
-            <span className="block max-w-[10rem] truncate text-sm font-semibold">{!cur ? "Playlist kosong" : bad ? "File lagu belum ada" : cur.title}</span>
-            <span className="block max-w-[10rem] truncate text-xs text-muted">{!cur ? "Tekan tombol daftar" : bad ? "Taruh di public/music" : cur.artist}</span>
+            <span className="block max-w-[10rem] truncate text-sm font-semibold">{!cur ? m.empty : bad ? m.fileMissingMini : cur.title}</span>
+            <span className="block max-w-[10rem] truncate text-xs text-muted">{!cur ? m.pressList : bad ? m.putIn : cur.artist}</span>
           </span>
           {bad || !cur ? <Music size={16} className="shrink-0 text-muted" aria-hidden /> : (
             <span className="eq shrink-0 text-accent" data-on={playing} aria-hidden><i /><i /><i /></span>
           )}
         </button>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Buka playlist" className={`shrink-0 rounded-lg p-2 hover:text-accent ${open ? "text-accent" : "text-muted"}`}>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={m.openPlaylist} className={`shrink-0 rounded-lg p-2 hover:text-accent ${open ? "text-accent" : "text-muted"}`}>
           <ListMusic size={18} />
         </button>
       </div>

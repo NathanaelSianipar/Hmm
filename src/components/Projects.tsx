@@ -7,15 +7,17 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { PROJECTS } from "@/config";
 import { SocialIcon } from "./Icons";
+import { useI18n } from "@/i18n";
 
 export default function Projects() {
+  const { t } = useI18n();
   const [filter, setFilter] = useState("Semua");
   const list = PROJECTS.filter((p) => filter === "Semua" || p.cats.includes(filter));
   return (
     <>
       <div className="mb-6 flex flex-wrap gap-2">
         {["Semua", "Web", "Database", "IoT"].map((f) => (
-          <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} className={filter === f ? "btn" : "box px-4 py-2 text-sm"}>{f}</button>
+          <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} className={filter === f ? "btn" : "box px-4 py-2 text-sm"}>{f === "Semua" ? t.common.all : f}</button>
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -28,11 +30,11 @@ export default function Projects() {
             )}
             <div className="flex flex-1 flex-col p-5">
               <h3 className="text-lg font-bold">{p.title}</h3>
-              <p className="mt-2 text-sm text-muted">{p.desc}</p>
+              <p className="mt-2 text-sm text-muted">{t.projects.descs[PROJECTS.indexOf(p)] ?? p.desc}</p>
               <div className="my-4 flex flex-wrap gap-2">{p.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
               <div className="mt-auto flex gap-2">
-                <a href={p.github} className="box flex items-center gap-2 px-4 py-2 text-sm"><SocialIcon name="github" size={15} />GitHub</a>
-                <a href={p.demo} className="btn">Live Demo<ArrowUpRight size={15} /></a>
+                <a href={p.github} className="box flex items-center gap-2 px-4 py-2 text-sm"><SocialIcon name="github" size={15} />{t.projects.github}</a>
+                <a href={p.demo} className="btn">{t.projects.liveDemo}<ArrowUpRight size={15} /></a>
               </div>
             </div>
           </motion.article>

@@ -1,35 +1,28 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { createElement, FormEvent, useState } from "react";
 import { ArrowRight, Briefcase, Code2, Database, Handshake, Laptop, MessageCircle, Send, Smartphone } from "lucide-react";
 import { SOCIAL_LINKS } from "@/config";
+import { fill, useI18n } from "@/i18n";
 
-const TOPICS = [
-  { label: "Kolaborasi proyek", Icon: Handshake },
-  { label: "Magang / pekerjaan", Icon: Briefcase },
-  { label: "Freelance", Icon: Laptop },
-  { label: "Pertanyaan umum", Icon: MessageCircle },
-];
-
-const FOCUS = [
-  { Icon: Code2, title: "Pengembangan web", text: "Aplikasi web full-stack, dari antarmuka sampai server." },
-  { Icon: Database, title: "Basis data & data", text: "Perancangan database, query, dan analisis data." },
-  { Icon: Smartphone, title: "Mobile & IoT", text: "Aplikasi Flutter dan perangkat terhubung berbasis ESP32." },
-];
+const TOPIC_ICONS = [Handshake, Briefcase, Laptop, MessageCircle];
+const FOCUS_ICONS = [Code2, Database, Smartphone];
 
 const LABEL = "mb-2 block text-xs font-semibold uppercase tracking-wider text-muted";
 const MAX = 600;
 
 export default function Contact() {
-  const [topic, setTopic] = useState(TOPICS[0].label);
+  const { t } = useI18n();
+  const c = t.contact;
+  const [topic, setTopic] = useState(0);
   const [msg, setMsg] = useState("");
 
   // Tanpa backend: formulir membuka aplikasi email pengunjung dengan pesan yang sudah terisi.
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
-    const subject = encodeURIComponent(`[${topic}] Pesan dari ${d.get("nama")}`);
-    const body = encodeURIComponent(`${d.get("pesan")}\n\nSalam,\n${d.get("nama")}\n${d.get("email")}`);
+    const subject = encodeURIComponent(fill(c.subject, { topic: c.topics[topic], name: String(d.get("nama")) }));
+    const body = encodeURIComponent(`${d.get("pesan")}\n\n${c.greet}\n${d.get("nama")}\n${d.get("email")}`);
     window.location.href = `${SOCIAL_LINKS.email.url}?subject=${subject}&body=${body}`;
   };
 
@@ -47,21 +40,21 @@ export default function Contact() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              Terbuka untuk peluang baru
+              {c.badge}
             </span>
 
             <h3 className="mt-6 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-              Punya proyek atau peluang? <span className="text-accent">Mari kita bicarakan.</span>
+              {c.h1} <span className="text-accent">{c.h2}</span>
             </h3>
             <p className="mt-4 max-w-md leading-relaxed text-muted">
-              Ceritakan kebutuhan Anda dan saya akan menanggapinya lewat email. Pesan yang jelas dan ringkas akan membantu diskusi berjalan lebih cepat.
+              {c.intro}
             </p>
 
             <ul className="mt-8 space-y-4">
-              {FOCUS.map(({ Icon, title, text }) => (
+              {c.focus.map(({ title, text }, i) => (
                 <li key={title} className="flex items-start gap-4">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-bg/60 text-accent backdrop-blur">
-                    <Icon size={18} />
+                    {createElement(FOCUS_ICONS[i], { size: 18 })}
                   </span>
                   <span>
                     <span className="block font-semibold">{title}</span>
@@ -76,22 +69,22 @@ export default function Contact() {
         {/* Formulir */}
         <form onSubmit={send} className="flex flex-col gap-6 p-7 sm:p-10">
           <div>
-            <h4 className="text-xl font-semibold">Kirim pesan</h4>
-            <p className="mt-1 text-sm text-muted">Isi formulir di bawah. Pesan akan terbuka di aplikasi email Anda, siap dikirim.</p>
+            <h4 className="text-xl font-semibold">{c.formTitle}</h4>
+            <p className="mt-1 text-sm text-muted">{c.formIntro}</p>
           </div>
 
           <fieldset>
-            <legend className={LABEL}>Topik</legend>
+            <legend className={LABEL}>{c.topic}</legend>
             <div className="flex flex-wrap gap-2">
-              {TOPICS.map(({ label, Icon }) => (
+              {c.topics.map((label, i) => (
                 <button
                   key={label}
                   type="button"
-                  aria-pressed={topic === label}
-                  onClick={() => setTopic(label)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition ${topic === label ? "border-accent bg-accent/10 font-semibold text-accent" : "border-line text-muted hover:border-accent/60 hover:text-fg"}`}
+                  aria-pressed={topic === i}
+                  onClick={() => setTopic(i)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition ${topic === i ? "border-accent bg-accent/10 font-semibold text-accent" : "border-line text-muted hover:border-accent/60 hover:text-fg"}`}
                 >
-                  <Icon size={14} />
+                  {createElement(TOPIC_ICONS[i], { size: 14 })}
                   {label}
                 </button>
               ))}
@@ -100,18 +93,18 @@ export default function Contact() {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="c-nama" className={LABEL}>Nama</label>
-              <input id="c-nama" name="nama" required autoComplete="name" placeholder="Nama lengkap Anda" className="field" />
+              <label htmlFor="c-nama" className={LABEL}>{c.name}</label>
+              <input id="c-nama" name="nama" required autoComplete="name" placeholder={c.namePh} className="field" />
             </div>
             <div>
-              <label htmlFor="c-email" className={LABEL}>Email</label>
-              <input id="c-email" name="email" type="email" required autoComplete="email" placeholder="nama@email.com" className="field" />
+              <label htmlFor="c-email" className={LABEL}>{c.email}</label>
+              <input id="c-email" name="email" type="email" required autoComplete="email" placeholder={c.emailPh} className="field" />
             </div>
           </div>
 
           <div>
             <div className="flex items-end justify-between">
-              <label htmlFor="c-pesan" className={LABEL}>Pesan</label>
+              <label htmlFor="c-pesan" className={LABEL}>{c.message}</label>
               <span className="mb-2 font-mono text-xs text-muted">{msg.length}/{MAX}</span>
             </div>
             <textarea
@@ -122,14 +115,14 @@ export default function Contact() {
               maxLength={MAX}
               value={msg}
               onChange={(e) => setMsg(e.target.value)}
-              placeholder="Ceritakan singkat tentang proyek, peluang, atau pertanyaan Anda."
+              placeholder={c.msgPh}
               className="field resize-none"
             />
           </div>
 
           <button className="btn group justify-center py-3.5 text-base transition hover:brightness-110">
             <Send size={16} />
-            Kirim pesan
+            {c.send}
             <ArrowRight size={16} className="transition group-hover:translate-x-1" />
           </button>
         </form>

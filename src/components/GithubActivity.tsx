@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fill, useI18n } from "@/i18n";
 
 const USER = "NathanaelSianipar";
 const API = "https://api.github.com";
@@ -11,7 +12,6 @@ const COLORS = ["#f97316", "#ef4444", "#3b82f6", "#8b5cf6", "#14b8a6", "#eab308"
 const EXCLUDE_REPOS: string[] = [];
 // Proyek Flutter otomatis membuat folder platform (C++, Swift, Kotlin, dll.) yang bukan kode tulisanmu.
 const FLUTTER_NOISE = ["C++", "C", "CMake", "Swift", "Kotlin", "Objective-C", "Ruby", "Shell", "Java"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 type Day = { date: string; count: number; level: number };
 type Repo = { name: string; language: string | null; stargazers_count: number; fork: boolean };
@@ -55,6 +55,8 @@ function summarize(all: Day[]) {
 }
 
 export default function GithubActivity() {
+  const { t } = useI18n();
+  const g = t.github;
   const [cal, setCal] = useState<ReturnType<typeof summarize> | null>(null);
   const [repos, setRepos] = useState<Repo[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -100,16 +102,16 @@ export default function GithubActivity() {
   const langs = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   const stats: [string, number | undefined][] = [
-    ["Total bintang", repos ? own.reduce((a, r) => a + r.stargazers_count, 0) : undefined],
-    ["Total commit", counts["Total commit"]],
-    ["Total pull request", counts["Total pull request"]],
-    ["Total issue", counts["Total issue"]],
-    ["Repositori publik", repos ? own.length : undefined],
+    [g.stats[0], repos ? own.reduce((a, r) => a + r.stargazers_count, 0) : undefined],
+    [g.stats[1], counts["Total commit"]],
+    [g.stats[2], counts["Total pull request"]],
+    [g.stats[3], counts["Total issue"]],
+    [g.stats[4], repos ? own.length : undefined],
   ];
 
   return (
     <div className="space-y-4">
-      {failed && <p className="text-sm text-muted">Sebagian data GitHub gagal dimuat. Coba lagi beberapa saat.</p>}
+      {failed && <p className="text-sm text-muted">{g.failed}</p>}
 
       <div className="box p-5">
         <div className="overflow-x-auto pb-2">
@@ -118,9 +120,9 @@ export default function GithubActivity() {
               const first = week.find((d) => d?.date.endsWith("-01"));
               return (
                 <div key={w} className="flex w-3.5 flex-col gap-[3px]">
-                  <span className="h-5 text-xs">{first ? MONTHS[Number(first.date.slice(5, 7)) - 1] : ""}</span>
+                  <span className="h-5 text-xs">{first ? g.months[Number(first.date.slice(5, 7)) - 1] : ""}</span>
                   {week.map((d, i) =>
-                    d ? <span key={d.date} title={`${d.date}: ${d.count} kontribusi`} className="h-3.5 w-3.5 rounded-sm bg-accent" style={{ opacity: SHADE[d.level] }} />
+                    d ? <span key={d.date} title={fill(g.dayTitle, { date: d.date, n: d.count })} className="h-3.5 w-3.5 rounded-sm bg-accent" style={{ opacity: SHADE[d.level] }} />
                       : <span key={i} className="h-3.5 w-3.5" />
                   )}
                 </div>
@@ -129,21 +131,21 @@ export default function GithubActivity() {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p>{cal ? `${cal.yearTotal} kontribusi di ${cal.year}` : "Memuat kontribusi..."}</p>
-          <p className="flex items-center gap-1">Sedikit{SHADE.map((o) => <span key={o} className="h-3.5 w-3.5 rounded-sm bg-accent" style={{ opacity: o }} />)}Banyak</p>
+          <p>{cal ? fill(g.contribIn, { n: cal.yearTotal, y: cal.year }) : g.loading}</p>
+          <p className="flex items-center gap-1">{g.less}{SHADE.map((o) => <span key={o} className="h-3.5 w-3.5 rounded-sm bg-accent" style={{ opacity: o }} />)}{g.more}</p>
         </div>
-        {cal && <p className="mx-auto mt-4 w-max rounded-xl border border-line px-5 py-3 text-sm font-semibold text-accent">Total keseluruhan: {cal.total} kontribusi</p>}
+        {cal && <p className="mx-auto mt-4 w-max rounded-xl border border-line px-5 py-3 text-sm font-semibold text-accent">{fill(g.grandTotal, { n: cal.total })}</p>}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="box p-6">
-          <h3 className="mb-3 text-lg font-bold text-accent">Statistik GitHub</h3>
+          <h3 className="mb-3 text-lg font-bold text-accent">{g.statsTitle}</h3>
           {stats.map(([label, value]) => (
             <p key={label} className="flex justify-between py-1 text-sm"><span>{label}</span><span className="font-bold">{value ?? "–"}</span></p>
           ))}
         </div>
         <div className="box p-6">
-          <h3 className="mb-4 text-lg font-bold text-accent">Bahasa paling sering dipakai</h3>
+          <h3 className="mb-4 text-lg font-bold text-accent">{g.langsTitle}</h3>
           <div className="flex h-2.5 overflow-hidden rounded-full bg-line">
             {langs.map(([name, n], i) => <span key={name} style={{ width: `${(n / sum) * 100}%`, background: COLORS[i] }} />)}
           </div>
@@ -152,16 +154,16 @@ export default function GithubActivity() {
               <li key={name} className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS[i] }} />{name} {Math.round((n / sum) * 100)}%</li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-muted">Berdasarkan jumlah kode di repositori publik (tanpa file bawaan Flutter).</p>
+          <p className="mt-3 text-xs text-muted">{g.langsNote}</p>
         </div>
       </div>
 
       <div className="box grid grid-cols-3 items-center divide-x divide-line py-8 text-center">
-        <div><p className="text-3xl font-bold text-accent">{cal?.total ?? "–"}</p><p className="text-sm">Total kontribusi</p></div>
-        <div><p className="mx-auto grid h-20 w-20 place-items-center rounded-full border-4 border-accent text-2xl font-bold">{cal?.current ?? "–"}</p><p className="mt-2 text-sm font-semibold text-accent">Streak saat ini</p></div>
-        <div><p className="text-3xl font-bold text-accent">{cal?.longest ?? "–"}</p><p className="text-sm">Streak terpanjang</p></div>
+        <div><p className="text-3xl font-bold text-accent">{cal?.total ?? "–"}</p><p className="text-sm">{g.totalContrib}</p></div>
+        <div><p className="mx-auto grid h-20 w-20 place-items-center rounded-full border-4 border-accent text-2xl font-bold">{cal?.current ?? "–"}</p><p className="mt-2 text-sm font-semibold text-accent">{g.streakNow}</p></div>
+        <div><p className="text-3xl font-bold text-accent">{cal?.longest ?? "–"}</p><p className="text-sm">{g.streakLongest}</p></div>
       </div>
-      <a href={`https://github.com/${USER}`} target="_blank" rel="noreferrer" className="btn">Lihat profil @{USER}</a>
+      <a href={`https://github.com/${USER}`} target="_blank" rel="noreferrer" className="btn">{fill(g.viewProfile, { user: USER })}</a>
     </div>
   );
 }

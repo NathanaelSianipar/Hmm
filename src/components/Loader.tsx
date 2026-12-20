@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { PROFILE } from "@/config";
@@ -13,9 +14,11 @@ const R = 54;
 const C = 2 * Math.PI * R;
 const EASE = [0.76, 0, 0.24, 1] as const;
 
-const STATUS = ["Menyiapkan antarmuka", "Memuat aset", "Merapikan detail", "Hampir siap", "Selamat datang"];
+// Jumlah tahap status; teksnya ada di i18n.tsx (t.loader.status).
+const STEPS = 5;
 
 export default function Loader() {
+  const { t } = useI18n();
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<"loading" | "exiting" | "gone">("loading");
   const [step, setStep] = useState(0);
@@ -61,10 +64,10 @@ export default function Loader() {
       const cur = p.get();
       const next = Math.min(100, cur + (target - cur) * (1 - Math.exp(-dt * 2.6)) + (done ? dt * 40 : dt * 3));
       p.set(Math.min(next, target === 100 ? 100 : target));
-      setStep(Math.min(STATUS.length - 1, Math.floor((p.get() / 100) * STATUS.length)));
+      setStep(Math.min(STEPS - 1, Math.floor((p.get() / 100) * STEPS)));
       if (p.get() >= 99.6) {
         p.set(100);
-        setStep(STATUS.length - 1);
+        setStep(STEPS - 1);
         setTimeout(() => setPhase("exiting"), 350);
         return;
       }
@@ -80,7 +83,7 @@ export default function Loader() {
   const slide = { duration: reduce ? 0.3 : 0.95, ease: EASE, delay: reduce ? 0 : 0.35 };
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden" role="status" aria-live="polite" aria-busy={!exiting} aria-label="Memuat halaman">
+    <div className="fixed inset-0 z-[100] overflow-hidden" role="status" aria-live="polite" aria-busy={!exiting} aria-label={t.loader.aria}>
       <noscript><style>{".loader-root{display:none}"}</style></noscript>
       <div className="loader-root absolute inset-0">
         {/* Dua tirai yang membuka ke atas dan bawah saat selesai */}
@@ -97,7 +100,7 @@ export default function Loader() {
           <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(var(--fg)_1px,transparent_1px),linear-gradient(90deg,var(--fg)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(circle_at_50%_45%,#000,transparent_70%)]" />
 
           <div className="relative flex items-start justify-between font-mono text-[11px] uppercase tracking-[0.25em] text-muted sm:text-xs">
-            <span>Portofolio</span>
+            <span>{t.loader.portfolio}</span>
             <span ref={yearEl} suppressHydrationWarning />
           </div>
 
@@ -125,14 +128,14 @@ export default function Loader() {
               {PROFILE.name}
             </motion.p>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 0.6 }} className="mt-2 text-center font-mono text-xs text-accent sm:text-sm">
-              Full-Stack Web Developer
+              {t.nametag.subtitle}
             </motion.p>
           </div>
 
           <div className="relative">
             <div className="flex items-end justify-between gap-4">
               <p className="font-mono text-xs text-muted sm:text-sm">
-                <span className="text-accent">●</span> {STATUS[step]}<span className="inline-block w-6 text-left">{exiting ? "" : "..."}</span>
+                <span className="text-accent">●</span> {t.loader.status[step]}<span className="inline-block w-6 text-left">{exiting ? "" : "..."}</span>
               </p>
               <motion.span className="font-mono text-5xl font-bold leading-none tabular-nums sm:text-7xl" aria-hidden>{count}</motion.span>
             </div>

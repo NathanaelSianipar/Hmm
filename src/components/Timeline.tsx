@@ -1,8 +1,12 @@
+"use client";
+
 import Image from "next/image";
-import type { Item } from "@/riwayat";
+import { useI18n } from "@/i18n";
 import { FOTO_PENGALAMAN } from "@/foto";
 
-export default function Timeline({ items }: { items: Item[] }) {
+export default function Timeline() {
+  const { t } = useI18n();
+  const items = t.experience;
   return (
     <ol className="border-l border-line">
       {items.map((t, i) => (

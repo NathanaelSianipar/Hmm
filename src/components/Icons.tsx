@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
 import { SOCIAL_LINKS } from "@/config";
+import { useI18n } from "@/i18n";
 
 export type SocialKey = keyof typeof SOCIAL_LINKS;
 export const SOCIAL_KEYS = Object.keys(SOCIAL_LINKS) as SocialKey[];
@@ -25,6 +26,7 @@ export function SocialIcon({ name, size = 18 }: { name: SocialKey; size?: number
 }
 
 function SocialLink({ k, expand }: { k: SocialKey; expand: boolean }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const touch = useRef(false);
   const s = SOCIAL_LINKS[k];
@@ -56,7 +58,7 @@ function SocialLink({ k, expand }: { k: SocialKey; expand: boolean }) {
           transition={{ duration: 0.15 }}
           className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium text-accent shadow-lg"
         >
-          {k === "email" ? "Kirim email" : s.handle}
+          {k === "email" ? t.common.sendEmail : s.handle}
         </motion.span>
       )}
     </a>

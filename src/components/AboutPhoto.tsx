@@ -3,12 +3,14 @@
 import Image from "next/image";
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { ABOUT_PHOTO, PROFILE } from "@/config";
+import { fill, useI18n } from "@/i18n";
 
 const SPRING = { stiffness: 170, damping: 16, mass: 0.6 };
 
 // Foto 3D: kartu miring mengikuti kursor/jari, dengan lapisan berlapis (bayangan, bingkai, foto, label)
 // yang berada di kedalaman berbeda sehingga terlihat melayang dan berparalaks.
 export default function AboutPhoto() {
+  const { t } = useI18n();
   const reduce = useReducedMotion();
   // Posisi pointer relatif terhadap kartu: -0.5 (kiri/atas) sampai 0.5 (kanan/bawah).
   const px = useMotionValue(0);
@@ -52,7 +54,7 @@ export default function AboutPhoto() {
           {/* Kartu foto */}
           <div className="absolute inset-0 overflow-hidden rounded-2xl border border-line bg-card shadow-2xl" style={{ transform: "translateZ(0)" }}>
             <motion.div className="absolute -inset-3" style={{ x: imgX, y: imgY }}>
-              <Image src={ABOUT_PHOTO} alt={`Foto ${PROFILE.name}`} width={800} height={1000} unoptimized draggable={false} className="h-full w-full object-cover" />
+              <Image src={ABOUT_PHOTO} alt={fill(t.nametag.photoAlt, { name: PROFILE.name })} width={800} height={1000} unoptimized draggable={false} className="h-full w-full object-cover" />
             </motion.div>
             <motion.div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: glare }} />
           </div>

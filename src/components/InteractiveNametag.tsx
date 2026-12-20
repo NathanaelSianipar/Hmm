@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { PROFILE } from "@/config";
+import { fill, useI18n } from "@/i18n";
 import { SocialRow } from "./Icons";
 
 const FACE = "absolute inset-0 flex flex-col items-center overflow-hidden rounded-2xl border border-line bg-card/90 group-focus-visible:border-accent px-6 pb-6 pt-8 shadow-2xl backdrop-blur-xl [backface-visibility:hidden]";
@@ -29,6 +30,7 @@ function EdgeDecor() {
 }
 
 export default function InteractiveNametag() {
+  const { t } = useI18n();
   const [flipped, setFlipped] = useState(false);
   const dragged = useRef(false);
   const x = useMotionValue(0);
@@ -80,7 +82,7 @@ export default function InteractiveNametag() {
         }}
         role="button"
         tabIndex={0}
-        aria-label="Kartu identitas. Tekan Enter untuk memutar."
+        aria-label={t.nametag.aria}
         className="group relative z-50 cursor-grab touch-pan-y select-none rounded-2xl [perspective:1200px]"
       >
         <div className="h-16" />
@@ -92,10 +94,10 @@ export default function InteractiveNametag() {
         >
           <div className={FACE} inert={flipped}>
             <EdgeDecor />
-            <Image src={PROFILE.photo} alt={`Foto ${PROFILE.name}`} width={144} height={144} unoptimized draggable={false} className="h-36 w-36 rounded-xl border border-line object-cover" />
+            <Image src={PROFILE.photo} alt={fill(t.nametag.photoAlt, { name: PROFILE.name })} width={144} height={144} unoptimized draggable={false} className="h-36 w-36 rounded-xl border border-line object-cover" />
             <h2 className="mt-4 text-center text-lg font-bold">{PROFILE.name}</h2>
-            <p className="mt-1 text-sm text-muted">Full-Stack Web Developer</p>
-            <p className="mt-3 rounded-full border border-accent px-3 py-1 font-mono text-xs text-accent">● Available for Projects</p>
+            <p className="mt-1 text-sm text-muted">{t.nametag.subtitle}</p>
+            <p className="mt-3 rounded-full border border-accent px-3 py-1 font-mono text-xs text-accent">{t.nametag.available}</p>
             <div className="mt-auto flex w-full items-end justify-between">
               <div>
                 <div className="h-8 w-32 bg-[repeating-linear-gradient(90deg,currentColor_0_2px,transparent_2px_5px,currentColor_5px_6px,transparent_6px_9px)]" />
@@ -110,8 +112,8 @@ export default function InteractiveNametag() {
           </div>
           <div className={`${FACE} [transform:rotateY(180deg)]`} inert={!flipped}>
             <EdgeDecor />
-            <h2 className="text-lg font-bold">Tentang saya</h2>
-            <p className="mt-3 text-center text-sm text-muted">Mahasiswa Teknologi Informasi yang senang mengubah masalah nyata menjadi sistem web, mobile, dan IoT yang rapi.</p>
+            <h2 className="text-lg font-bold">{t.nametag.backTitle}</h2>
+            <p className="mt-3 text-center text-sm text-muted">{t.nametag.backText}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {["Laravel", "PostgreSQL", "Flutter", "ESP32", "Git"].map((t) => <span key={t} className="tag">{t}</span>)}
             </div>
@@ -119,7 +121,7 @@ export default function InteractiveNametag() {
           </div>
         </motion.div>
       </motion.div>
-      <p className="mt-4 font-mono text-xs text-muted max-lg:mt-8">Tarik bebas • Klik untuk memutar</p>
+      <p className="mt-4 font-mono text-xs text-muted max-lg:mt-8">{t.nametag.hint}</p>
     </div>
   );
 }
