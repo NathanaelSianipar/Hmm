@@ -82,7 +82,7 @@ export default function Contact() {
 
       <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14 lg:p-14">
         {/* Kiri: sapaan, fokus, tautan sosial */}
-        <div>
+        <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3.5 py-1.5 text-xs font-medium backdrop-blur">
               <span className="relative flex h-2 w-2">
@@ -122,9 +122,9 @@ export default function Contact() {
             </pre>
           </div>
 
-          <ul className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-3 lg:mt-auto lg:grid-cols-1 lg:pt-5 xl:grid-cols-3">
             {c.focus.map(({ title, text }, i) => (
-              <li key={title} className="group rounded-2xl border border-line bg-bg/50 p-4 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-lg hover:shadow-accent/10">
+              <li key={title} className="group h-full rounded-2xl border border-line bg-bg/50 p-4 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-lg hover:shadow-accent/10">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent transition group-hover:bg-accent group-hover:text-on">
                   {createElement(FOCUS_ICONS[i], { size: 18 })}
                 </span>
@@ -136,8 +136,8 @@ export default function Contact() {
         </div>
 
         {/* Kanan: formulir dengan bingkai gradasi berputar */}
-        <div className="c-border self-start rounded-3xl p-px shadow-2xl shadow-accent/10">
-          <form onSubmit={send} className="flex flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
+        <div className="c-border rounded-3xl p-px shadow-2xl shadow-accent/10">
+          <form onSubmit={send} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
             <div className="flex items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-on shadow-lg shadow-accent/30"><Send size={20} aria-hidden /></span>
               <div>
@@ -175,7 +175,7 @@ export default function Contact() {
               </div>
             </div>
 
-            <div>
+            <div className="flex flex-1 flex-col">
               <div className="flex items-end justify-between">
                 <label htmlFor="c-pesan" className={LABEL}>{c.message}</label>
                 <span className="mb-2 font-mono text-xs text-muted">{msg.length}/{MAX}</span>
@@ -189,7 +189,7 @@ export default function Contact() {
                 value={msg}
                 onChange={(e) => setMsg(e.target.value)}
                 placeholder={c.msgPh}
-                className="field resize-none"
+                className="field min-h-32 flex-1 resize-none"
               />
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden>
                 <div className="h-full rounded-full bg-gradient-to-r from-accent to-violet-400 transition-all duration-300" style={{ width: `${(msg.length / MAX) * 100}%` }} />
