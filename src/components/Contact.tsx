@@ -44,7 +44,7 @@ export default function Contact() {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
   const awayRef = useRef(false);
-  const timers = useRef<{ wave?: ReturnType<typeof setTimeout>; jump?: ReturnType<typeof setTimeout>; home?: ReturnType<typeof setTimeout> }>({});
+  const timers = useRef<{ wake?: ReturnType<typeof setTimeout>; wave?: ReturnType<typeof setTimeout>; jump?: ReturnType<typeof setTimeout>; home?: ReturnType<typeof setTimeout> }>({});
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [ready, setReady] = useState(false);
   const [away, setAway] = useState(false);
@@ -53,15 +53,32 @@ export default function Contact() {
   const [waving, setWaving] = useState(false);
   const [jumping, setJumping] = useState(false);
   const [lifted, setLifted] = useState(false);
+  const [idleStage, setIdleStage] = useState(0); // 0 aktif, 1 bengong, 2 duduk, 3 mengantuk, 4 tidur
+  const [wake, setWake] = useState(false);
+  const lastActive = useRef(0);
+  const idleRef = useRef(0);
 
-  const mood: Mood = lifted ? "lift" : jumping ? "jump" : waving ? "wave" : focused ? "smile" : "idle";
-  const say = lifted ? "" : jumping ? c.thanks : waving ? c.bye : "";
+  const IDLE_MOODS: Mood[] = ["idle", "daze", "sit", "sleepy", "sleep"];
+  const mood: Mood = lifted ? "lift" : jumping ? "jump" : waving ? "wave" : wake ? "wake" : idleStage > 0 ? IDLE_MOODS[idleStage] : focused ? "smile" : "idle";
+  const say = lifted ? "" : jumping ? c.thanks : waving ? c.bye : idleStage === 3 ? c.yawn : "";
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
   const setLook = (x: number, y: number) => {
     svg.current?.style.setProperty("--lx", x.toFixed(3));
     svg.current?.style.setProperty("--ly", y.toFixed(3));
   };
+
+  // Tanda bahwa pengunjung masih aktif. Kalau tokoh sedang bengong atau tidur, ia kaget dulu lalu kembali siaga.
+  const bump = useCallback(() => {
+    lastActive.current = Date.now();
+    if (idleRef.current > 0) {
+      idleRef.current = 0;
+      setIdleStage(0);
+      setWake(true);
+      clearTimeout(timers.current.wake);
+      timers.current.wake = setTimeout(() => setWake(false), 1000);
+    }
+  }, []);
 
   // Tempat "rumah" tokoh = lantai di panel kiri. Kalau sudah dipindah pengunjung, posisinya hanya dijaga tetap di dalam kotak.
   const place = useCallback(() => {
@@ -83,11 +100,25 @@ export default function Contact() {
     return () => { ro.disconnect(); clearTimeout(tm.wave); clearTimeout(tm.jump); clearTimeout(tm.home); };
   }, [place]);
 
+  // Makin lama tidak ada aktivitas: bengong (6 dtk) → duduk (12) → mengantuk (20) → tidur (30).
+  useEffect(() => {
+    lastActive.current = Date.now();
+    const tm = timers.current;
+    const id = setInterval(() => {
+      if (drag.current) { lastActive.current = Date.now(); return; }
+      const idle = Date.now() - lastActive.current;
+      const st = idle > 30000 ? 4 : idle > 20000 ? 3 : idle > 12000 ? 2 : idle > 6000 ? 1 : 0;
+      if (st !== idleRef.current) { idleRef.current = st; setIdleStage(st); }
+    }, 400);
+    return () => { clearInterval(id); clearTimeout(tm.wake); };
+  }, []);
+
   // Mata dan kepala mengikuti kursor selama kursor ada di dalam kotak; spotlight ikut bergerak.
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     box.current?.style.setProperty("--mx", `${e.clientX - r.left}px`);
     box.current?.style.setProperty("--my", `${e.clientY - r.top}px`);
+    bump();
     const ch = charEl.current;
     if (!ch) return;
     const cr = ch.getBoundingClientRect();
@@ -95,11 +126,12 @@ export default function Contact() {
     const d = Math.hypot(x, y) || 1, k = Math.min(d / 140, 1);
     setLook((x / d) * k, (y / d) * k);
   };
-  const onEnter = () => { clearTimeout(timers.current.wave); setWaving(false); };
+  const onEnter = () => { bump(); clearTimeout(timers.current.wave); setWaving(false); };
   // Kursor keluar dari kotak: tokoh melambaikan tangan (hanya untuk mouse).
   const onLeave = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || drag.current) return;
     setLook(0, 0);
+    bump();
     setWaving(true);
     clearTimeout(timers.current.wave);
     timers.current.wave = setTimeout(() => setWaving(false), 2400);
@@ -112,6 +144,7 @@ export default function Contact() {
     const cr = box.current.getBoundingClientRect();
     drag.current = { dx: e.clientX - cr.left - pos.x, dy: e.clientY - cr.top - pos.y };
     e.currentTarget.setPointerCapture(e.pointerId);
+    bump();
     awayRef.current = true;
     setAway(true);
     setHoming(false);
@@ -149,6 +182,7 @@ export default function Contact() {
     const d = new FormData(e.currentTarget);
     const subject = encodeURIComponent(fill(c.subject, { topic: c.topics[topic], name: String(d.get("nama")) }));
     const body = encodeURIComponent(`${d.get("pesan")}\n\n${c.greet}\n${d.get("nama")}\n${d.get("email")}`);
+    bump();
     setJumping(true);
     clearTimeout(timers.current.jump);
     timers.current.jump = setTimeout(() => setJumping(false), 2800);
@@ -216,7 +250,7 @@ export default function Contact() {
 
         {/* Kanan: formulir dengan bingkai gradasi berputar */}
         <div className="c-border rounded-3xl p-px shadow-2xl shadow-accent/10">
-          <form onSubmit={send} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
+          <form onSubmit={send} onFocus={() => { bump(); setFocused(true); }} onKeyDown={bump} onInput={bump} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
             <div className="flex items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-on shadow-lg shadow-accent/30"><Send size={20} aria-hidden /></span>
               <div>
