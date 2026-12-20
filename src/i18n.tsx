@@ -86,7 +86,7 @@ const id = {
     formTitle: "Kirim pesan", formIntro: "Isi formulir di bawah. Pesan akan terbuka di aplikasi email Anda, siap dikirim.",
     topic: "Topik", name: "Nama", email: "Email", message: "Pesan", namePh: "Nama lengkap Anda", emailPh: "nama@email.com",
     msgPh: "Ceritakan singkat tentang proyek, peluang, atau pertanyaan Anda.", send: "Kirim pesan",
-    subject: "[{topic}] Pesan dari {name}", greet: "Salam,",
+    subject: "[{topic}] Pesan dari {name}", greet: "Salam,", findMe: "Temukan saya di", localTime: "Waktu setempat",
   },
   footer: {
     desc: "Full-Stack Web Developer dengan minat pada basis data, aplikasi mobile, dan Internet of Things.",
@@ -184,7 +184,7 @@ const en: Dict = {
     formTitle: "Send a message", formIntro: "Fill in the form below. The message will open in your email app, ready to send.",
     topic: "Topic", name: "Name", email: "Email", message: "Message", namePh: "Your full name", emailPh: "name@email.com",
     msgPh: "Briefly tell me about your project, opportunity, or question.", send: "Send message",
-    subject: "[{topic}] Message from {name}", greet: "Best regards,",
+    subject: "[{topic}] Message from {name}", greet: "Best regards,", findMe: "Find me on", localTime: "Local time",
   },
   footer: {
     desc: "Full-Stack Web Developer with interests in databases, mobile apps, and the Internet of Things.",
@@ -280,7 +280,7 @@ const de: Dict = {
     formTitle: "Nachricht senden", formIntro: "Füllen Sie das Formular unten aus. Die Nachricht öffnet sich in Ihrer E-Mail-App und ist versandbereit.",
     topic: "Thema", name: "Name", email: "E-Mail", message: "Nachricht", namePh: "Ihr vollständiger Name", emailPh: "name@email.de",
     msgPh: "Beschreiben Sie kurz Ihr Projekt, Ihre Gelegenheit oder Ihre Frage.", send: "Nachricht senden",
-    subject: "[{topic}] Nachricht von {name}", greet: "Viele Grüße,",
+    subject: "[{topic}] Nachricht von {name}", greet: "Viele Grüße,", findMe: "Hier finden Sie mich", localTime: "Ortszeit",
   },
   footer: {
     desc: "Full-Stack-Webentwickler mit Interesse an Datenbanken, mobilen Apps und dem Internet der Dinge.",
