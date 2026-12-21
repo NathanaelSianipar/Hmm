@@ -91,7 +91,7 @@ const id = {
   footer: {
     desc: "Full-Stack Web Developer dengan minat pada basis data, aplikasi mobile, dan Internet of Things.",
     quick: "Tautan cepat", collab: "Mari berkolaborasi", collabText: "Terbuka untuk proyek, magang, dan kerja sama.",
-    contactBtn: "Hubungi saya", rights: "© 2026 {name}. Hak cipta dilindungi.", top: "Kembali ke atas",
+    contactBtn: "Hubungi saya", rights: "© 2026 {name}. Hak cipta dilindungi.",
   },
   loader: {
     status: ["Menyiapkan antarmuka", "Memuat aset", "Merapikan detail", "Hampir siap", "Selamat datang"],
@@ -189,7 +189,7 @@ const en: Dict = {
   footer: {
     desc: "Full-Stack Web Developer with interests in databases, mobile apps, and the Internet of Things.",
     quick: "Quick links", collab: "Let's collaborate", collabText: "Open to projects, internships, and collaboration.",
-    contactBtn: "Contact me", rights: "© 2026 {name}. All rights reserved.", top: "Back to top",
+    contactBtn: "Contact me", rights: "© 2026 {name}. All rights reserved.",
   },
   loader: {
     status: ["Preparing the interface", "Loading assets", "Polishing the details", "Almost ready", "Welcome"],
@@ -285,7 +285,7 @@ const de: Dict = {
   footer: {
     desc: "Full-Stack-Webentwickler mit Interesse an Datenbanken, mobilen Apps und dem Internet der Dinge.",
     quick: "Schnellzugriff", collab: "Lassen Sie uns zusammenarbeiten", collabText: "Offen für Projekte, Praktika und Zusammenarbeit.",
-    contactBtn: "Kontakt aufnehmen", rights: "© 2026 {name}. Alle Rechte vorbehalten.", top: "Nach oben",
+    contactBtn: "Kontakt aufnehmen", rights: "© 2026 {name}. Alle Rechte vorbehalten.",
   },
   loader: {
     status: ["Oberfläche wird vorbereitet", "Ressourcen werden geladen", "Details werden verfeinert", "Fast fertig", "Willkommen"],
