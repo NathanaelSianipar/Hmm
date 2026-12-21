@@ -45,9 +45,9 @@ export const PROJECTS = [
         tags: ["ESP32", "DHT11", "PIR", "Web"], github: "#", demo: "#"
     },
     {
-        title: "SI-PKK", cats: ["Web"], art: "Route::resource()",
-        desc: "Masalah: data kependudukan, pendidikan, dan pekerjaan tercecer. Solusi: aplikasi terpusat dengan autentikasi.",
-        tags: ["Laravel 13", "PHP", "AdminLTE"], github: "#", demo: "#"
+        title: "GBI Tambunan", cats: ["Web"], art: "Route::resource()",
+        desc: "Masalah: penyampaian informasi gereja, kegiatan, dan pelayanan masih kurang terpusat sehingga jemaat kesulitan memperoleh informasi terbaru. Solusi: membangun website sistem informasi yang memudahkan pengelolaan dan penyebaran informasi gereja secara terpusat.",
+        tags: ["Laravel 12", "PHP", "AdminLTE"], github: "https://github.com/suciangelika11-cmyk/FinalProject1", demo: "https://gbitambunan.my.id/"
     },
     {
         title: "Sistem Analisis Aksara Batak", cats: ["Database"], art: "ᯀ ᯂ ᯅ ᯇ ᯉ",
