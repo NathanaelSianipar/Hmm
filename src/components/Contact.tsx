@@ -58,6 +58,10 @@ export default function Contact() {
   const lockUntil = useRef(0);
   const restUntil = useRef(0);
   const greetCool = useRef(0);
+  const cycle = useRef(0); // awal "siklus hidup" tokoh: aktif → duduk → mengantuk → tidur → bangun sendiri
+  const sleepStart = useRef(0);
+  const plan = useRef<"sweet" | "bad">("sweet");
+  const dreamRef = useRef<"sweet" | "bad" | null>(null);
 
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [ready, setReady] = useState(false);
@@ -72,9 +76,13 @@ export default function Contact() {
   const [wake, setWake] = useState(false);
   const [rest, setRest] = useState(0); // 0 aktif, 2 duduk, 3 mengantuk, 4 tidur
   const [act, setAct] = useState<Act | null>(null);
+  const [dream, setDream] = useState<"sweet" | "bad" | null>(null);
+  const [scared, setScared] = useState(false);
+  const [note, setNote] = useState("");
 
-  const mood: Mood = lifted ? "lift" : jump !== null ? "jump" : sad ? "sad" : waving ? "wave" : wake ? "wake" : rest === 2 ? "sit" : rest === 3 ? "sleepy" : rest === 4 ? "sleep" : act ?? (focused ? "smile" : "idle");
-  const say = lifted ? "" : jump !== null ? jump : sad ? c.trapped : waving ? c.bye : rest === 3 ? c.yawn : "";
+  const sleepMood: Mood = dream === "sweet" ? "dream" : dream === "bad" ? "nightmare" : "sleep";
+  const mood: Mood = lifted ? "lift" : jump !== null ? "jump" : sad ? "sad" : waving ? "wave" : wake ? "wake" : rest === 2 ? "sit" : rest === 3 ? "sleepy" : rest === 4 ? sleepMood : act ?? (focused ? "smile" : "idle");
+  const say = lifted ? "" : jump !== null ? jump : sad ? c.trapped : waving ? c.bye : note ? note : rest === 3 ? c.yawn : "";
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
   const setLook = (x: number, y: number) => {
@@ -96,10 +104,10 @@ export default function Contact() {
     const cr = card.getBoundingClientRect(), sr = st.getBoundingClientRect();
     const w = ch.offsetWidth, h = ch.offsetHeight;
     const sb = { l: sr.left - cr.left, t: sr.top - cr.top, r: sr.right - cr.left, b: sr.bottom - cr.top };
-    const home = { x: sb.l + (sr.width - w) / 2, y: sb.b - h - 12 };
+    const home = { x: sb.l + (sr.width - w) / 2, y: sb.b - h - 10 };
     const area = freeRef.current
       ? { x0: 0, x1: cr.width - w, y0: 0, y1: cr.height - h }
-      : { x0: sb.l + 6, x1: sb.r - w - 6, y0: sb.t + 30, y1: sb.b - h - 12 };
+      : { x0: sb.l + 6, x1: sb.r - w - 6, y0: sb.t + 8, y1: sb.b - h - 10 };
     return { cr, w, h, sb, home, area };
   }, []);
 
@@ -155,14 +163,45 @@ export default function Contact() {
   // Tanda pengunjung masih aktif. Kalau tokoh sedang duduk, mengantuk, atau tidur, ia kaget dulu lalu kembali siaga.
   const bump = useCallback(() => {
     lastActive.current = Date.now();
+    cycle.current = Date.now();
     if (restRef.current > 0) {
       restRef.current = 0;
       setRest(0);
+      dreamRef.current = null;
+      setDream(null);
+      setNote("");
       setWake(true);
       lockUntil.current = Math.max(lockUntil.current, Date.now() + 1000);
       later("wake", () => setWake(false), 1000);
     }
   }, [later]);
+
+  // Mimpi buruk: tokoh terbangun mendadak, kaget dan berkeringat dingin, lalu kembali beraktivitas.
+  const abruptWake = () => {
+    restRef.current = 0;
+    setRest(0);
+    dreamRef.current = null;
+    setDream(null);
+    cycle.current = Date.now();
+    setScared(true);
+    setNote(c.nightmare);
+    setWake(true);
+    lock(1500);
+    later("wake", () => setWake(false), 1300);
+    later("note", () => { setNote(""); setScared(false); }, 2800);
+  };
+  // Mimpi indah: setelah cukup lama tidur nyenyak, tokoh bangun sendiri dengan peregangan lalu jalan-jalan lagi.
+  const naturalWake = () => {
+    restRef.current = 0;
+    setRest(0);
+    dreamRef.current = null;
+    setDream(null);
+    cycle.current = Date.now();
+    setNote(c.sweet);
+    lock(3200);
+    startAct("stretch", 3000);
+    later("note", () => setNote(""), 3200);
+  };
 
   // Memilih kegiatan acak: jalan-jalan, celingukan, joget, dengar musik, peregangan, atau bengong.
   const pick = () => {
@@ -171,16 +210,20 @@ export default function Contact() {
     const r = Math.random();
     const kind: Act = r < 0.4 ? "walk" : r < 0.52 ? "look" : r < 0.68 ? "vibe" : r < 0.82 ? "dance" : r < 0.92 ? "stretch" : "daze";
     if (kind === "walk") {
-      const cur = curPos(), a = g.area;
-      const reach = freeRef.current ? 380 : 240;
-      const tx = clamp(cur.x + (Math.random() * 2 - 1) * reach, a.x0, a.x1);
-      const ty = freeRef.current ? clamp(cur.y + (Math.random() * 2 - 1) * 200, a.y0, a.y1) : a.y0 + Math.random() * Math.max(0, a.y1 - a.y0);
-      const dx = tx - cur.x, dist = Math.hypot(dx, ty - cur.y);
-      if (dist < 50) { setLook(0, 0); startAct("look", 2800); return; }
+      // Pilih titik tujuan ke arah mana pun (atas, bawah, kiri, kanan, serong) di dalam wilayahnya.
+      const cur = curPos(), a = g.area, f = freeRef.current;
+      let tx = cur.x, ty = cur.y, dist = 0;
+      for (let i = 0; i < 4 && dist < 60; i++) {
+        // Di panel awal tujuan tersebar merata di seluruh panel; setelah bebas, tujuan dipilih di sekitar posisinya sekarang.
+        tx = f ? clamp(cur.x + (Math.random() * 2 - 1) * 420, a.x0, a.x1) : a.x0 + Math.random() * Math.max(0, a.x1 - a.x0);
+        ty = f ? clamp(cur.y + (Math.random() * 2 - 1) * 240, a.y0, a.y1) : a.y0 + Math.random() * Math.max(0, a.y1 - a.y0);
+        dist = Math.hypot(tx - cur.x, ty - cur.y);
+      }
+      if (dist < 60) { setLook(0, 0); startAct("look", 2800); return; }
       const ms = Math.min(Math.max((dist / 95) * 1000, 900), 5500);
       setWalkMs(ms);
       setPos({ x: tx, y: ty });
-      setLook(Math.sign(dx) * 0.9, 0.1);
+      setLook(((tx - cur.x) / dist) * 0.9, ((ty - cur.y) / dist) * 0.9);
       startAct("walk", ms);
       return;
     }
@@ -196,20 +239,29 @@ export default function Contact() {
     return () => { ro.disconnect(); Object.values(tm).forEach(clearTimeout); };
   }, [place]);
 
-  // "Sutradara" tokoh: tiap 0,35 detik memutuskan ia sedang apa, dari aktivitas sampai tertidur.
+  // "Sutradara" tokoh: tiap 0,35 detik memutuskan ia sedang apa. Siklusnya: beraktivitas → duduk → mengantuk →
+  // tidur dan bermimpi (indah: tidur nyenyak lalu bangun sendiri; buruk: terbangun kaget) → beraktivitas lagi.
   useEffect(() => {
     lastActive.current = Date.now();
+    cycle.current = Date.now();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = setInterval(() => {
       const now = Date.now();
-      if (drag.current) { lastActive.current = now; return; }
+      if (drag.current) { lastActive.current = now; cycle.current = now; return; }
       const idle = now - lastActive.current;
-      // Makin lama tidak ada aktivitas: duduk (14 dtk) → mengantuk (20) → tidur (28).
-      const st = idle > 28000 ? 4 : idle > 20000 ? 3 : idle > 14000 ? 2 : 0;
+      const cyc = now - cycle.current;
+      const st = cyc > 28000 ? 4 : cyc > 20000 ? 3 : cyc > 14000 ? 2 : 0;
       if (st !== restRef.current) {
         restRef.current = st;
         setRest(st);
         if (st > 0) stopAct();
+        if (st === 4) { sleepStart.current = now; plan.current = Math.random() < 0.4 ? "bad" : "sweet"; }
+      }
+      if (st === 4) {
+        const slept = now - sleepStart.current;
+        if (!dreamRef.current && slept > 3000) { dreamRef.current = plan.current; setDream(plan.current); }
+        if (plan.current === "bad" && slept > 6800) { abruptWake(); return; }
+        if (plan.current === "sweet" && slept > 20000) { naturalWake(); return; }
       }
       if (st > 0 || now < lockUntil.current) return;
       // Pengunjung sedang aktif di dalam kotak: tokoh memperhatikan, bukan jalan-jalan.
@@ -387,8 +439,10 @@ export default function Contact() {
           </h3>
           <p className="mt-5 max-w-lg leading-relaxed text-muted">{c.intro}</p>
 
-          <div ref={stage} className="relative mt-8 h-52 overflow-hidden rounded-2xl border border-line bg-bg/50 backdrop-blur">
-            <div aria-hidden className="absolute inset-x-6 bottom-[19px] h-px bg-line" />
+          <div ref={stage} className="relative mt-8 h-64 overflow-hidden rounded-2xl border border-line bg-bg/50 backdrop-blur sm:h-72">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-accent/10 to-transparent" />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] text-fg opacity-[0.07] [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_top,#000,transparent)]" />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[38%] h-px bg-line" />
             <div className="absolute left-4 top-3 z-10 font-mono text-[11px] text-muted">
               {free ? (
                 <button type="button" onClick={bringHome} className="rounded-md border border-line px-2 py-1 transition hover:border-accent/60 hover:text-accent">↺ {c.home}</button>
@@ -496,7 +550,7 @@ export default function Contact() {
         {say && (
           <span className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold shadow-lg ${pos.y < 44 ? "top-full mt-1" : "bottom-full mb-1"}`}>{say}</span>
         )}
-        <Buddy mood={mood} rootRef={svg} />
+        <Buddy mood={mood} rootRef={svg} scared={scared} />
       </div>
 
       {/* Pita teknologi berjalan */}

@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from "react";
 
-export type Mood = "idle" | "smile" | "wave" | "jump" | "lift" | "daze" | "sit" | "sleepy" | "sleep" | "wake" | "walk" | "look" | "dance" | "stretch" | "vibe" | "sad";
+export type Mood = "idle" | "smile" | "wave" | "jump" | "lift" | "daze" | "sit" | "sleepy" | "sleep" | "wake" | "walk" | "look" | "dance" | "stretch" | "vibe" | "sad" | "dream" | "nightmare";
 
 // Tokoh kecil di kotak Connect With Me. Posisi pupil dan kepala dikendalikan lewat CSS variable
 // --lx / --ly (-1 sampai 1) yang diatur dari Contact.tsx, jadi tidak perlu render ulang saat kursor bergerak.
@@ -34,11 +34,11 @@ const CSS = `
 .ch-daze .ch-nod{transform:rotate(-8deg)}
 .ch-daze .ch-pupil{animation:ch-wander 4.2s ease-in-out infinite}
 .ch-daze .ch-q{animation:ch-q 2.6s ease-out infinite}
-.ch-sit .ch-body,.ch-sleepy .ch-body,.ch-sleep .ch-body{transform:translateY(14px)}
-.ch-sit .ch-legL,.ch-sleepy .ch-legL,.ch-sleep .ch-legL{transform:scaleY(.45) rotate(10deg)}
-.ch-sit .ch-legR,.ch-sleepy .ch-legR,.ch-sleep .ch-legR{transform:scaleY(.45) rotate(-10deg)}
-.ch-sit .ch-armL,.ch-sleepy .ch-armL,.ch-sleep .ch-armL{transform:rotate(14deg)}
-.ch-sit .ch-armR,.ch-sleepy .ch-armR,.ch-sleep .ch-armR{transform:rotate(-14deg)}
+.ch-sit .ch-body,.ch-sleepy .ch-body,.ch-sleep .ch-body,.ch-dream .ch-body,.ch-nightmare .ch-body{transform:translateY(14px)}
+.ch-sit .ch-legL,.ch-sleepy .ch-legL,.ch-sleep .ch-legL,.ch-dream .ch-legL,.ch-nightmare .ch-legL{transform:scaleY(.45) rotate(10deg)}
+.ch-sit .ch-legR,.ch-sleepy .ch-legR,.ch-sleep .ch-legR,.ch-dream .ch-legR,.ch-nightmare .ch-legR{transform:scaleY(.45) rotate(-10deg)}
+.ch-sit .ch-armL,.ch-sleepy .ch-armL,.ch-sleep .ch-armL,.ch-dream .ch-armL,.ch-nightmare .ch-armL{transform:rotate(14deg)}
+.ch-sit .ch-armR,.ch-sleepy .ch-armR,.ch-sleep .ch-armR,.ch-dream .ch-armR,.ch-nightmare .ch-armR{transform:rotate(-14deg)}
 .ch-sit .ch-eyes{animation:ch-blink 5s infinite}
 .ch-sleepy .ch-nod{animation:ch-nod 3s ease-in-out infinite}
 .ch-sleepy .ch-lid{animation:ch-lid 3.6s ease-in-out infinite}
@@ -65,6 +65,27 @@ const CSS = `
 @keyframes ch-z{0%{opacity:0;transform:translate(0,8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(10px,-22px) scale(1.15)}}
 @keyframes ch-hop{0%{transform:translateY(0)}35%{transform:translateY(-18px)}100%{transform:translateY(0)}}
 @keyframes ch-pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+/* mimpi indah: tidur nyenyak */
+.ch-dream .ch-body{animation:ch-breathe2 4.6s ease-in-out infinite}
+.ch-dream .ch-nod{transform:rotate(9deg)}
+.ch-dream .ch-cloud{animation:ch-cloud 3.6s ease-in-out infinite}
+.ch-dream .ch-z{animation:ch-zl 4s ease-out infinite}
+.ch-dream .ch-z2{animation-delay:1.3s}
+.ch-dream .ch-z3{animation-delay:2.6s}
+/* mimpi buruk: gemetar dan gelisah */
+.ch-nightmare .ch-body{animation:ch-shiver .12s linear infinite}
+.ch-nightmare .ch-nod{animation:ch-toss .55s ease-in-out infinite}
+.ch-nightmare .ch-cloud{animation:ch-shake .22s linear infinite}
+.ch-nightmare .ch-sweat,.ch-wake .ch-sweat{animation:ch-tear 1s ease-in infinite}
+.ch-ic{opacity:0}
+.ch-dream .ch-ic,.ch-nightmare .ch-ic{animation:ch-ic 6s ease-in-out infinite}
+@keyframes ch-breathe2{0%,100%{transform:translateY(14px) scale(1)}50%{transform:translateY(14px) scale(1.04,1.045)}}
+@keyframes ch-shiver{0%,100%{transform:translate(-1.4px,14px)}50%{transform:translate(1.4px,14px)}}
+@keyframes ch-toss{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(16deg)}}
+@keyframes ch-cloud{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes ch-shake{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px)}}
+@keyframes ch-ic{0%{opacity:0;transform:scale(.4)}6%{opacity:1;transform:scale(1)}30%{opacity:1;transform:scale(1)}36%{opacity:0;transform:scale(.6)}100%{opacity:0;transform:scale(.6)}}
+@keyframes ch-zl{0%{opacity:0;transform:translate(0,8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-10px,-22px) scale(1.15)}}
 /* berjalan */
 .ch-walk .ch-body{animation:ch-stride .5s ease-in-out infinite}
 .ch-walk .ch-legL{animation:ch-step .5s ease-in-out infinite}
@@ -124,28 +145,34 @@ const CSS = `
 @keyframes ch-kick{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
 @keyframes ch-flailL{0%,100%{transform:rotate(55deg)}50%{transform:rotate(95deg)}}
 @keyframes ch-flailR{0%,100%{transform:rotate(-95deg)}50%{transform:rotate(-55deg)}}
-@media (prefers-reduced-motion:reduce){.ch *{animation:none!important;transition:none!important}.ch-sleep .ch-z,.ch-daze .ch-q,.ch-dance .ch-note,.ch-vibe .ch-note{opacity:1}.ch-sleepy .ch-lid{transform:scaleY(.6)}.ch-sleepy .ch-yawn{transform:scale(1,.6)}}
+@media (prefers-reduced-motion:reduce){.ch *{animation:none!important;transition:none!important}.ch-sleep .ch-z,.ch-dream .ch-z,.ch-daze .ch-q,.ch-dance .ch-note,.ch-vibe .ch-note,.ch-ic1{opacity:1}.ch-sleepy .ch-lid{transform:scaleY(.6)}.ch-sleepy .ch-yawn{transform:scale(1,.6)}}
 `;
 
 const SKIN = "#f6cfa8";
 const HAIR = "#2a2f4a";
 
-export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObject<SVGSVGElement | null> }) {
+export default function Buddy({ mood, rootRef, scared }: { mood: Mood; rootRef?: RefObject<SVGSVGElement | null>; scared?: boolean }) {
   const asleep = mood === "sleep";
   const sleepy = mood === "sleepy";
   const happyEyes = mood === "jump" || mood === "vibe" || mood === "stretch";
   const bigSmile = mood === "smile" || mood === "wave" || mood === "jump" || mood === "dance" || mood === "vibe";
   const yawning = sleepy || mood === "stretch";
   const sad = mood === "sad";
+  const dreaming = mood === "dream";
+  const nightmare = mood === "nightmare";
+  const closed = asleep || dreaming || nightmare;
   const surprised = mood === "lift" || mood === "wake";
   const browStyle = (side: "l" | "r"): CSSProperties | undefined => {
     const origin = side === "l" ? "49px 50px" : "71px 50px";
     if (mood === "daze" && side === "l") return { transform: "translateY(-3px) rotate(-6deg)", transformOrigin: origin };
     if (asleep) return { transform: "translateY(2px)" };
+    if (dreaming) return { transform: "translateY(-1px)" };
+    if (nightmare) return { transform: `translateY(-2px) rotate(${side === "l" ? -22 : 22}deg)`, transformOrigin: origin };
     if (sad) return { transform: `translateY(-1px) rotate(${side === "l" ? -16 : 16}deg)`, transformOrigin: origin };
     if (bigSmile || mood === "wake") return { transform: "translateY(-2px)" };
     return undefined;
   };
+  const cloud = nightmare ? { fill: "#334155", stroke: "#94a3b8" } : { className: "fill-card stroke-accent" };
   return (
     <svg ref={rootRef} viewBox="0 0 120 170" width="104" height="148" className={`ch ch-${mood}`} style={{ "--lx": 0, "--ly": 0 } as CSSProperties} aria-hidden focusable="false">
       <style>{CSS}</style>
@@ -217,8 +244,8 @@ export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObje
               <path d="M42 64 Q49 55 56 64" />
               <path d="M64 64 Q71 55 78 64" />
             </g>
-          ) : asleep ? (
-            <g fill="none" stroke="#1e293b" strokeWidth="2.8" strokeLinecap="round">
+          ) : closed ? (
+            <g fill="none" stroke="#1e293b" strokeWidth={nightmare ? 3.4 : 2.8} strokeLinecap="round">
               <path d="M42 62 Q49 68 56 62" />
               <path d="M64 62 Q71 68 78 62" />
             </g>
@@ -241,7 +268,7 @@ export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObje
             </g>
           )}
 
-          {bigSmile && (
+          {(bigSmile || dreaming) && (
             <g fill="#fb7185" opacity=".45">
               <circle cx="41" cy="73" r="4.2" />
               <circle cx="79" cy="73" r="4.2" />
@@ -250,7 +277,11 @@ export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObje
 
           {/* mulut */}
           {surprised ? (
-            <ellipse cx="60" cy="78" rx="4" ry="5" fill="#7f1d1d" />
+            <ellipse cx="60" cy="78" rx={scared ? 5 : 4} ry={scared ? 6 : 5} fill="#7f1d1d" />
+          ) : nightmare ? (
+            <path d="M50 80 q2.5 -4 5 0 t5 0 t5 0 t5 0" fill="none" stroke="#7c2d12" strokeWidth="2.4" strokeLinecap="round" />
+          ) : dreaming ? (
+            <path d="M52 74 Q60 83 68 74" fill="none" stroke="#7c2d12" strokeWidth="2.6" strokeLinecap="round" />
           ) : yawning ? (
             <ellipse className="ch-yawn" cx="60" cy="80" rx="5" ry="6.5" fill="#7f1d1d" />
           ) : asleep ? (
@@ -271,6 +302,12 @@ export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObje
           ) : (
             <path d="M52 75 Q62 80 69 72" fill="none" stroke="#7c2d12" strokeWidth="2.6" strokeLinecap="round" />
           )}
+          {(nightmare || (mood === "wake" && scared)) && (
+            <g>
+              <path className="ch-sweat" d="M34 46 Q31 51 34 53 Q37 51 34 46 Z" fill="#7dd3fc" />
+              <path className="ch-sweat" style={{ animationDelay: ".45s" }} d="M86 48 Q83 53 86 55 Q89 53 86 48 Z" fill="#7dd3fc" />
+            </g>
+          )}
           {sad && (
             <g>
               <path className="ch-tear" d="M43 70 Q40 75 43 77 Q46 75 43 70 Z" fill="#7dd3fc" />
@@ -281,6 +318,52 @@ export default function Buddy({ mood, rootRef }: { mood: Mood; rootRef?: RefObje
         </g>
       </g>
 
+      {(dreaming || nightmare) && (
+        <g className="ch-cloud" aria-hidden>
+          <g {...cloud} strokeWidth="1.5">
+            <circle cx="79" cy="34" r="3.2" />
+            <circle cx="73" cy="42" r="2" />
+            <path d="M86 24 C77 24 75 13 83 12 C83 3 95 0 101 6 C107 -1 121 3 119 13 C127 14 126 24 117 24 Z" />
+          </g>
+          {dreaming ? (
+            <g>
+              <g className="ch-ic ch-ic1" style={{ transformOrigin: "101px 13px" }}>
+                <path d="M101 19 C93 13 93 7 97.5 7 C100 7 101 9 101 10 C101 9 102 7 104.5 7 C109 7 109 13 101 19 Z" fill="#f43f5e" />
+              </g>
+              <g className="ch-ic" style={{ transformOrigin: "101px 13px", animationDelay: "2s" }}>
+                <polygon points="101.0,5.5 102.8,10.5 108.1,10.7 103.9,14.0 105.4,19.1 101.0,16.1 96.6,19.1 98.1,14.0 93.9,10.7 99.2,10.5" fill="#fbbf24" />
+              </g>
+              <g className="ch-ic" style={{ transformOrigin: "101px 13px", animationDelay: "4s" }}>
+                <path d="M101 5 L103 11 L109 13 L103 15 L101 21 L99 15 L93 13 L99 11 Z" fill="#a78bfa" />
+              </g>
+            </g>
+          ) : (
+            <g>
+              <g className="ch-ic ch-ic1" style={{ transformOrigin: "101px 13px" }}>
+                <path d="M93 20 L93 11 C93 4 109 4 109 11 L109 20 L106 17.5 L103 20 L100 17.5 L97 20 L95.5 17.5 Z" fill="#f1f5f9" />
+                <circle cx="97.5" cy="11" r="1.5" fill="#0f172a" />
+                <circle cx="104.5" cy="11" r="1.5" fill="#0f172a" />
+                <ellipse cx="101" cy="15" rx="1.6" ry="2" fill="#0f172a" />
+              </g>
+              <g className="ch-ic" style={{ transformOrigin: "101px 13px", animationDelay: "2s" }}>
+                <polygon points="104,3 94,14 100,14 97,23 109,10 102,10" fill="#fbbf24" />
+              </g>
+              <g className="ch-ic" style={{ transformOrigin: "101px 13px", animationDelay: "4s" }}>
+                <ellipse cx="101" cy="13" rx="8.5" ry="5.2" fill="#f1f5f9" />
+                <circle cx="101" cy="13" r="3.4" fill="#dc2626" />
+                <circle cx="101" cy="13" r="1.3" fill="#0f172a" />
+              </g>
+            </g>
+          )}
+        </g>
+      )}
+      {dreaming && (
+        <g className="fill-accent" fontWeight="800" fontFamily="inherit">
+          <text className="ch-z" x="34" y="34" fontSize="13">Z</text>
+          <text className="ch-z ch-z2" x="26" y="22" fontSize="17">Z</text>
+          <text className="ch-z ch-z3" x="18" y="8" fontSize="22">Z</text>
+        </g>
+      )}
       {(mood === "dance" || mood === "vibe") && (
         <g className="fill-accent" fontWeight="800" fontFamily="inherit">
           <text className="ch-note" x="92" y="40" fontSize="16">♪</text>

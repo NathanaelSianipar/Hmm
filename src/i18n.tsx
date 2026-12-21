@@ -86,12 +86,12 @@ const id = {
     formTitle: "Kirim pesan", formIntro: "Isi formulir di bawah. Pesan akan terbuka di aplikasi email Anda, siap dikirim.",
     topic: "Topik", name: "Nama", email: "Email", message: "Pesan", namePh: "Nama lengkap Anda", emailPh: "nama@email.com",
     msgPh: "Ceritakan singkat tentang proyek, peluang, atau pertanyaan Anda.", send: "Kirim pesan",
-    subject: "[{topic}] Pesan dari {name}", greet: "Salam,", localTime: "Waktu setempat", drag: "Tarik aku!", home: "Kembalikan", bye: "Dadah!", yawn: "Hoaam...", yay: "Bebas!", hi: "Hai!", trapped: "Huhu... terkurung", thanks: "Makasih!",
+    subject: "[{topic}] Pesan dari {name}", greet: "Salam,", localTime: "Waktu setempat", drag: "Tarik aku!", home: "Kembalikan", bye: "Dadah!", yawn: "Hoaam...", nightmare: "Hiii! Mimpi buruk!", sweet: "Mimpi indah~", yay: "Bebas!", hi: "Hai!", trapped: "Huhu... terkurung", thanks: "Makasih!",
   },
   footer: {
     desc: "Full-Stack Web Developer dengan minat pada basis data, aplikasi mobile, dan Internet of Things.",
     quick: "Tautan cepat", collab: "Mari berkolaborasi", collabText: "Terbuka untuk proyek, magang, dan kerja sama.",
-    contactBtn: "Hubungi saya", rights: "© 2026 {name}. Hak cipta dilindungi.",
+    contactBtn: "Hubungi saya", rights: "© 2026 {name}. Hak cipta dilindungi.", top: "Kembali ke atas",
   },
   loader: {
     status: ["Menyiapkan antarmuka", "Memuat aset", "Merapikan detail", "Hampir siap", "Selamat datang"],
@@ -184,12 +184,12 @@ const en: Dict = {
     formTitle: "Send a message", formIntro: "Fill in the form below. The message will open in your email app, ready to send.",
     topic: "Topic", name: "Name", email: "Email", message: "Message", namePh: "Your full name", emailPh: "name@email.com",
     msgPh: "Briefly tell me about your project, opportunity, or question.", send: "Send message",
-    subject: "[{topic}] Message from {name}", greet: "Best regards,", localTime: "Local time", drag: "Drag me!", home: "Bring back", bye: "Bye!", yawn: "*yawn*", yay: "Free!", hi: "Hi!", trapped: "Boohoo... trapped", thanks: "Thanks!",
+    subject: "[{topic}] Message from {name}", greet: "Best regards,", localTime: "Local time", drag: "Drag me!", home: "Bring back", bye: "Bye!", yawn: "*yawn*", nightmare: "Eek! Bad dream!", sweet: "Sweet dream~", yay: "Free!", hi: "Hi!", trapped: "Boohoo... trapped", thanks: "Thanks!",
   },
   footer: {
     desc: "Full-Stack Web Developer with interests in databases, mobile apps, and the Internet of Things.",
     quick: "Quick links", collab: "Let's collaborate", collabText: "Open to projects, internships, and collaboration.",
-    contactBtn: "Contact me", rights: "© 2026 {name}. All rights reserved.",
+    contactBtn: "Contact me", rights: "© 2026 {name}. All rights reserved.", top: "Back to top",
   },
   loader: {
     status: ["Preparing the interface", "Loading assets", "Polishing the details", "Almost ready", "Welcome"],
@@ -280,12 +280,12 @@ const de: Dict = {
     formTitle: "Nachricht senden", formIntro: "Füllen Sie das Formular unten aus. Die Nachricht öffnet sich in Ihrer E-Mail-App und ist versandbereit.",
     topic: "Thema", name: "Name", email: "E-Mail", message: "Nachricht", namePh: "Ihr vollständiger Name", emailPh: "name@email.de",
     msgPh: "Beschreiben Sie kurz Ihr Projekt, Ihre Gelegenheit oder Ihre Frage.", send: "Nachricht senden",
-    subject: "[{topic}] Nachricht von {name}", greet: "Viele Grüße,", localTime: "Ortszeit", drag: "Zieh mich!", home: "Zurückholen", bye: "Tschüss!", yawn: "*gähn*", yay: "Frei!", hi: "Hallo!", trapped: "Buhu... eingesperrt", thanks: "Danke!",
+    subject: "[{topic}] Nachricht von {name}", greet: "Viele Grüße,", localTime: "Ortszeit", drag: "Zieh mich!", home: "Zurückholen", bye: "Tschüss!", yawn: "*gähn*", nightmare: "Huch! Alptraum!", sweet: "Schöner Traum~", yay: "Frei!", hi: "Hallo!", trapped: "Buhu... eingesperrt", thanks: "Danke!",
   },
   footer: {
     desc: "Full-Stack-Webentwickler mit Interesse an Datenbanken, mobilen Apps und dem Internet der Dinge.",
     quick: "Schnellzugriff", collab: "Lassen Sie uns zusammenarbeiten", collabText: "Offen für Projekte, Praktika und Zusammenarbeit.",
-    contactBtn: "Kontakt aufnehmen", rights: "© 2026 {name}. Alle Rechte vorbehalten.",
+    contactBtn: "Kontakt aufnehmen", rights: "© 2026 {name}. Alle Rechte vorbehalten.", top: "Nach oben",
   },
   loader: {
     status: ["Oberfläche wird vorbereitet", "Ressourcen werden geladen", "Details werden verfeinert", "Fast fertig", "Willkommen"],
