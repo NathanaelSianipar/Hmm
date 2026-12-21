@@ -6,6 +6,8 @@ import { SOCIAL_LINKS } from "@/config";
 import { fill, useI18n } from "@/i18n";
 import Buddy, { type Mood } from "./Buddy";
 
+type Act = "walk" | "look" | "dance" | "stretch" | "vibe" | "daze";
+
 const TOPIC_ICONS = [Handshake, Briefcase, Laptop, MessageCircle];
 const FOCUS_ICONS = [Code2, Database, Smartphone];
 const STACK = ["Laravel", "PostgreSQL", "Flutter", "ESP32", "Next.js", "PHP", "IoT", "Git", "Figma", "Python"];
@@ -42,54 +44,148 @@ export default function Contact() {
   const stage = useRef<HTMLDivElement>(null);
   const charEl = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ dx: number; dy: number } | null>(null);
-  const awayRef = useRef(false);
-  const timers = useRef<{ wake?: ReturnType<typeof setTimeout>; wave?: ReturnType<typeof setTimeout>; jump?: ReturnType<typeof setTimeout>; home?: ReturnType<typeof setTimeout> }>({});
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // Cermin state untuk dibaca di dalam timer tanpa menunggu render ulang.
+  const freeRef = useRef(false); // true = sudah dikeluarkan dari kotak awal
+  const readyRef = useRef(false);
+  const insideRef = useRef(false); // kursor sedang di dalam kotak Connect With Me
+  const focusedRef = useRef(false);
+  const restRef = useRef(0);
+  const actRef = useRef<Act | null>(null);
+  const lastActive = useRef(0);
+  const lockUntil = useRef(0);
+  const restUntil = useRef(0);
+  const greetCool = useRef(0);
+
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [ready, setReady] = useState(false);
-  const [away, setAway] = useState(false);
+  const [free, setFree] = useState(false);
   const [homing, setHoming] = useState(false);
+  const [walkMs, setWalkMs] = useState(0);
   const [focused, setFocused] = useState(false);
   const [waving, setWaving] = useState(false);
-  const [jumping, setJumping] = useState(false);
+  const [jump, setJump] = useState<string | null>(null);
   const [lifted, setLifted] = useState(false);
-  const [idleStage, setIdleStage] = useState(0); // 0 aktif, 1 bengong, 2 duduk, 3 mengantuk, 4 tidur
+  const [sad, setSad] = useState(false);
   const [wake, setWake] = useState(false);
-  const lastActive = useRef(0);
-  const idleRef = useRef(0);
+  const [rest, setRest] = useState(0); // 0 aktif, 2 duduk, 3 mengantuk, 4 tidur
+  const [act, setAct] = useState<Act | null>(null);
 
-  const IDLE_MOODS: Mood[] = ["idle", "daze", "sit", "sleepy", "sleep"];
-  const mood: Mood = lifted ? "lift" : jumping ? "jump" : waving ? "wave" : wake ? "wake" : idleStage > 0 ? IDLE_MOODS[idleStage] : focused ? "smile" : "idle";
-  const say = lifted ? "" : jumping ? c.thanks : waving ? c.bye : idleStage === 3 ? c.yawn : "";
+  const mood: Mood = lifted ? "lift" : jump !== null ? "jump" : sad ? "sad" : waving ? "wave" : wake ? "wake" : rest === 2 ? "sit" : rest === 3 ? "sleepy" : rest === 4 ? "sleep" : act ?? (focused ? "smile" : "idle");
+  const say = lifted ? "" : jump !== null ? jump : sad ? c.trapped : waving ? c.bye : rest === 3 ? c.yawn : "";
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
   const setLook = (x: number, y: number) => {
     svg.current?.style.setProperty("--lx", x.toFixed(3));
     svg.current?.style.setProperty("--ly", y.toFixed(3));
   };
-
-  // Tanda bahwa pengunjung masih aktif. Kalau tokoh sedang bengong atau tidur, ia kaget dulu lalu kembali siaga.
-  const bump = useCallback(() => {
-    lastActive.current = Date.now();
-    if (idleRef.current > 0) {
-      idleRef.current = 0;
-      setIdleStage(0);
-      setWake(true);
-      clearTimeout(timers.current.wake);
-      timers.current.wake = setTimeout(() => setWake(false), 1000);
-    }
+  const later = useCallback((key: string, fn: () => void, ms: number) => {
+    clearTimeout(timers.current[key]);
+    timers.current[key] = setTimeout(fn, ms);
   }, []);
+  const cancel = useCallback((key: string) => clearTimeout(timers.current[key]), []);
+  const lock = (ms: number) => { lockUntil.current = Math.max(lockUntil.current, Date.now() + ms); };
 
-  // Tempat "rumah" tokoh = lantai di panel kiri. Kalau sudah dipindah pengunjung, posisinya hanya dijaga tetap di dalam kotak.
-  const place = useCallback(() => {
+  // Ukuran kotak, panel awal ("rumah"), dan wilayah yang boleh dijelajahi tokoh:
+  // selama masih di panel awal ia hanya berjalan di panel itu; setelah dikeluarkan ia bebas di seluruh kotak.
+  const region = useCallback(() => {
     const card = box.current, st = stage.current, ch = charEl.current;
-    if (!card || !st || !ch) return;
+    if (!card || !st || !ch) return null;
     const cr = card.getBoundingClientRect(), sr = st.getBoundingClientRect();
     const w = ch.offsetWidth, h = ch.offsetHeight;
-    const home = { x: sr.left - cr.left + (sr.width - w) / 2, y: sr.bottom - cr.top - h - 12 };
-    setPos((p) => (awayRef.current ? { x: clamp(p.x, 0, cr.width - w), y: clamp(p.y, 0, cr.height - h) } : home));
-    setReady(true);
+    const sb = { l: sr.left - cr.left, t: sr.top - cr.top, r: sr.right - cr.left, b: sr.bottom - cr.top };
+    const home = { x: sb.l + (sr.width - w) / 2, y: sb.b - h - 12 };
+    const area = freeRef.current
+      ? { x0: 0, x1: cr.width - w, y0: 0, y1: cr.height - h }
+      : { x0: sb.l + 6, x1: sb.r - w - 6, y0: sb.t + 30, y1: sb.b - h - 12 };
+    return { cr, w, h, sb, home, area };
   }, []);
+
+  // Posisi tokoh yang sebenarnya saat ini (termasuk di tengah langkah).
+  const curPos = () => {
+    const ch = charEl.current, card = box.current;
+    if (!ch || !card) return { x: 0, y: 0 };
+    const r = ch.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    return { x: r.left - cr.left, y: r.top - cr.top };
+  };
+
+  const place = useCallback(() => {
+    const g = region();
+    if (!g) return;
+    setPos((p) => (readyRef.current ? { x: clamp(p.x, g.area.x0, g.area.x1), y: clamp(p.y, g.area.y0, g.area.y1) } : g.home));
+    readyRef.current = true;
+    setReady(true);
+  }, [region]);
+
+  const endAct = useCallback(() => {
+    cancel("act");
+    actRef.current = null;
+    setAct(null);
+    setLook(0, 0);
+    restUntil.current = Date.now() + 600 + Math.random() * 1400;
+  }, [cancel]);
+  const startAct = (a: Act, ms: number) => {
+    actRef.current = a;
+    setAct(a);
+    later("act", endAct, ms);
+  };
+  // Hentikan aktivitas yang sedang berjalan; kalau sedang berjalan, tokoh berhenti di tempatnya.
+  const stopAct = () => {
+    if (!actRef.current) return;
+    if (actRef.current === "walk") {
+      setWalkMs(0);
+      setPos(curPos());
+    }
+    endAct();
+  };
+
+  const cheer = (text: string, ms: number) => {
+    setJump(text);
+    lock(ms + 300);
+    later("jump", () => setJump(null), ms);
+  };
+  const sadFor = (ms: number) => {
+    setSad(true);
+    lock(ms + 300);
+    later("sad", () => setSad(false), ms);
+  };
+
+  // Tanda pengunjung masih aktif. Kalau tokoh sedang duduk, mengantuk, atau tidur, ia kaget dulu lalu kembali siaga.
+  const bump = useCallback(() => {
+    lastActive.current = Date.now();
+    if (restRef.current > 0) {
+      restRef.current = 0;
+      setRest(0);
+      setWake(true);
+      lockUntil.current = Math.max(lockUntil.current, Date.now() + 1000);
+      later("wake", () => setWake(false), 1000);
+    }
+  }, [later]);
+
+  // Memilih kegiatan acak: jalan-jalan, celingukan, joget, dengar musik, peregangan, atau bengong.
+  const pick = () => {
+    const g = region();
+    if (!g) return;
+    const r = Math.random();
+    const kind: Act = r < 0.4 ? "walk" : r < 0.52 ? "look" : r < 0.68 ? "vibe" : r < 0.82 ? "dance" : r < 0.92 ? "stretch" : "daze";
+    if (kind === "walk") {
+      const cur = curPos(), a = g.area;
+      const reach = freeRef.current ? 380 : 240;
+      const tx = clamp(cur.x + (Math.random() * 2 - 1) * reach, a.x0, a.x1);
+      const ty = freeRef.current ? clamp(cur.y + (Math.random() * 2 - 1) * 200, a.y0, a.y1) : a.y0 + Math.random() * Math.max(0, a.y1 - a.y0);
+      const dx = tx - cur.x, dist = Math.hypot(dx, ty - cur.y);
+      if (dist < 50) { setLook(0, 0); startAct("look", 2800); return; }
+      const ms = Math.min(Math.max((dist / 95) * 1000, 900), 5500);
+      setWalkMs(ms);
+      setPos({ x: tx, y: ty });
+      setLook(Math.sign(dx) * 0.9, 0.1);
+      startAct("walk", ms);
+      return;
+    }
+    startAct(kind, kind === "look" ? 3200 : kind === "dance" ? 3600 : kind === "vibe" ? 4200 : kind === "stretch" ? 2800 : 3200);
+  };
 
   useEffect(() => {
     place();
@@ -97,20 +193,32 @@ export default function Contact() {
     if (box.current) ro.observe(box.current);
     if (stage.current) ro.observe(stage.current);
     const tm = timers.current;
-    return () => { ro.disconnect(); clearTimeout(tm.wave); clearTimeout(tm.jump); clearTimeout(tm.home); };
+    return () => { ro.disconnect(); Object.values(tm).forEach(clearTimeout); };
   }, [place]);
 
-  // Makin lama tidak ada aktivitas: bengong (6 dtk) → duduk (12) → mengantuk (20) → tidur (30).
+  // "Sutradara" tokoh: tiap 0,35 detik memutuskan ia sedang apa, dari aktivitas sampai tertidur.
   useEffect(() => {
     lastActive.current = Date.now();
-    const tm = timers.current;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = setInterval(() => {
-      if (drag.current) { lastActive.current = Date.now(); return; }
-      const idle = Date.now() - lastActive.current;
-      const st = idle > 30000 ? 4 : idle > 20000 ? 3 : idle > 12000 ? 2 : idle > 6000 ? 1 : 0;
-      if (st !== idleRef.current) { idleRef.current = st; setIdleStage(st); }
-    }, 400);
-    return () => { clearInterval(id); clearTimeout(tm.wake); };
+      const now = Date.now();
+      if (drag.current) { lastActive.current = now; return; }
+      const idle = now - lastActive.current;
+      // Makin lama tidak ada aktivitas: duduk (14 dtk) → mengantuk (20) → tidur (28).
+      const st = idle > 28000 ? 4 : idle > 20000 ? 3 : idle > 14000 ? 2 : 0;
+      if (st !== restRef.current) {
+        restRef.current = st;
+        setRest(st);
+        if (st > 0) stopAct();
+      }
+      if (st > 0 || now < lockUntil.current) return;
+      // Pengunjung sedang aktif di dalam kotak: tokoh memperhatikan, bukan jalan-jalan.
+      if ((insideRef.current || focusedRef.current) && idle < 6000) { stopAct(); return; }
+      if (reduce || actRef.current || now < restUntil.current) return;
+      pick();
+    }, 350);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Mata dan kepala mengikuti kursor selama kursor ada di dalam kotak; spotlight ikut bergerak.
@@ -118,6 +226,7 @@ export default function Contact() {
     const r = e.currentTarget.getBoundingClientRect();
     box.current?.style.setProperty("--mx", `${e.clientX - r.left}px`);
     box.current?.style.setProperty("--my", `${e.clientY - r.top}px`);
+    insideRef.current = true;
     bump();
     const ch = charEl.current;
     if (!ch) return;
@@ -126,27 +235,49 @@ export default function Contact() {
     const d = Math.hypot(x, y) || 1, k = Math.min(d / 140, 1);
     setLook((x / d) * k, (y / d) * k);
   };
-  const onEnter = () => { bump(); clearTimeout(timers.current.wave); setWaving(false); };
-  // Kursor keluar dari kotak: tokoh melambaikan tangan (hanya untuk mouse).
+  // Kursor masuk: tokoh senang dan loncat-loncat (kalau sedang tidur, bangun dulu).
+  const onEnter = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    insideRef.current = true;
+    cancel("wave");
+    setWaving(false);
+    const sleeping = restRef.current > 0;
+    bump();
+    stopAct();
+    if (Date.now() > greetCool.current && !drag.current) {
+      greetCool.current = Date.now() + 5000;
+      lock(sleeping ? 2800 : 2000);
+      later("greet", () => cheer(c.hi, 1700), sleeping ? 1000 : 0);
+    }
+  };
+  // Kursor keluar: tokoh melambaikan tangan (hanya untuk mouse), lalu kembali sibuk sendiri.
   const onLeave = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || drag.current) return;
+    insideRef.current = false;
+    lastActive.current = Date.now();
+    cancel("greet");
+    stopAct();
     setLook(0, 0);
-    bump();
     setWaving(true);
-    clearTimeout(timers.current.wave);
-    timers.current.wave = setTimeout(() => setWaving(false), 2400);
+    lock(2600);
+    later("wave", () => setWaving(false), 2400);
   };
 
-  // Seret tokoh: posisinya dibatasi ukuran kotak, jadi kalau ditarik keluar ia "tersangkut" di tepi.
+  // Seret tokoh. Posisinya selalu dibatasi ukuran kotak, jadi ia tidak bisa keluar dari kotak Connect With Me.
   const dragStart = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !box.current) return;
     e.preventDefault();
     const cr = box.current.getBoundingClientRect();
-    drag.current = { dx: e.clientX - cr.left - pos.x, dy: e.clientY - cr.top - pos.y };
+    stopAct();
+    cancel("greet"); cancel("jump"); cancel("sad");
+    setJump(null);
+    setSad(false);
+    const cur = curPos();
+    setWalkMs(0);
+    setPos(cur);
+    drag.current = { dx: e.clientX - cr.left - cur.x, dy: e.clientY - cr.top - cur.y, sx: e.clientX, sy: e.clientY, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
     bump();
-    awayRef.current = true;
-    setAway(true);
     setHoming(false);
     setLifted(true);
     setLook(0, 0);
@@ -154,17 +285,51 @@ export default function Contact() {
   const dragMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current, card = box.current, ch = charEl.current;
     if (!d || !card || !ch) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 6) d.moved = true;
     const cr = card.getBoundingClientRect();
     setPos({ x: clamp(e.clientX - cr.left - d.dx, 0, cr.width - ch.offsetWidth), y: clamp(e.clientY - cr.top - d.dy, 0, cr.height - ch.offsetHeight) });
   };
-  const dragEnd = () => { drag.current = null; setLifted(false); };
+  // Dilepas di luar panel awal = bebas dan senang (loncat-loncat); dilepas kembali di panel = terkurung lagi dan sedih.
+  const dragEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    setLifted(false);
+    if (!d) return;
+    bump();
+    if (!d.moved) return;
+    const g = region();
+    if (!g) return;
+    const cur = curPos();
+    const cx = cur.x + g.w / 2, cy = cur.y + g.h / 2;
+    const inStage = cx >= g.sb.l && cx <= g.sb.r && cy >= g.sb.t && cy <= g.sb.b;
+    if (inStage) {
+      const wasFree = freeRef.current;
+      freeRef.current = false;
+      setFree(false);
+      const a = region()!.area;
+      setHoming(true);
+      setPos({ x: clamp(cur.x, a.x0, a.x1), y: clamp(cur.y, a.y0, a.y1) });
+      later("homing", () => setHoming(false), 700);
+      if (wasFree) sadFor(4500);
+    } else {
+      freeRef.current = true;
+      setFree(true);
+      cheer(c.yay, 2600);
+    }
+  };
+  // Tombol "Kembalikan": tokoh dikembalikan ke panel awal dan merasa sedih karena terkurung lagi.
   const bringHome = () => {
-    awayRef.current = false;
-    setAway(false);
+    stopAct();
+    freeRef.current = false;
+    setFree(false);
+    const g = region();
+    if (!g) return;
+    bump();
+    setWalkMs(0);
     setHoming(true);
-    place();
-    clearTimeout(timers.current.home);
-    timers.current.home = setTimeout(() => setHoming(false), 700);
+    setPos(g.home);
+    later("homing", () => setHoming(false), 750);
+    sadFor(4500);
   };
 
   // Jam setempat (WIB) ditulis di browser supaya tidak berbeda dengan hasil render server.
@@ -183,9 +348,7 @@ export default function Contact() {
     const subject = encodeURIComponent(fill(c.subject, { topic: c.topics[topic], name: String(d.get("nama")) }));
     const body = encodeURIComponent(`${d.get("pesan")}\n\n${c.greet}\n${d.get("nama")}\n${d.get("email")}`);
     bump();
-    setJumping(true);
-    clearTimeout(timers.current.jump);
-    timers.current.jump = setTimeout(() => setJumping(false), 2800);
+    cheer(c.thanks, 2800);
     window.location.href = `${SOCIAL_LINKS.email.url}?subject=${subject}&body=${body}`;
   };
 
@@ -227,7 +390,7 @@ export default function Contact() {
           <div ref={stage} className="relative mt-8 h-52 overflow-hidden rounded-2xl border border-line bg-bg/50 backdrop-blur">
             <div aria-hidden className="absolute inset-x-6 bottom-[19px] h-px bg-line" />
             <div className="absolute left-4 top-3 z-10 font-mono text-[11px] text-muted">
-              {away ? (
+              {free ? (
                 <button type="button" onClick={bringHome} className="rounded-md border border-line px-2 py-1 transition hover:border-accent/60 hover:text-accent">↺ {c.home}</button>
               ) : (
                 c.drag
@@ -250,7 +413,7 @@ export default function Contact() {
 
         {/* Kanan: formulir dengan bingkai gradasi berputar */}
         <div className="c-border rounded-3xl p-px shadow-2xl shadow-accent/10">
-          <form onSubmit={send} onFocus={() => { bump(); setFocused(true); }} onKeyDown={bump} onInput={bump} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
+          <form onSubmit={send} onFocus={() => { bump(); focusedRef.current = true; setFocused(true); }} onKeyDown={bump} onInput={bump} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { focusedRef.current = false; setFocused(false); } }} className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1px)] bg-card/95 p-6 backdrop-blur-xl sm:p-8">
             <div className="flex items-start gap-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-on shadow-lg shadow-accent/30"><Send size={20} aria-hidden /></span>
               <div>
@@ -325,8 +488,9 @@ export default function Contact() {
         onPointerMove={dragMove}
         onPointerUp={dragEnd}
         onPointerCancel={dragEnd}
+        onLostPointerCapture={dragEnd}
         title={c.drag}
-        style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: ready ? 1 : 0, transition: homing ? "transform .65s cubic-bezier(.2,.9,.25,1)" : "none" }}
+        style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: ready ? 1 : 0, transition: act === "walk" && walkMs > 0 ? `transform ${walkMs}ms linear` : homing ? "transform .7s cubic-bezier(.2,.9,.25,1)" : "none" }}
         className={`absolute left-0 top-0 z-30 h-[148px] w-[104px] touch-none select-none ${lifted ? "cursor-grabbing" : "cursor-grab"}`}
       >
         {say && (
