@@ -54,6 +54,11 @@ export const PROJECTS = [
         desc: "Masalah: posisi dan frekuensi karakter manuskrip sulit dihitung. Solusi: basis data dengan cursor PL/pgSQL.",
         tags: ["PostgreSQL", "PL/pgSQL", "Cursor"], github: "#", demo: "#"
     },
+    {
+        title: "Warung Muslim Immanuel", cats: ["web"], art: "Warung Muslim Immanuel",
+        desc: "Masalah: transaksi dan rekap penjualan warung masih dicatat manual. Solusi: web manajemen menu dan kasir berbasis Laravel.",
+        tags: ["Laravel 12", "PostgreSQL", "AdminLTE"], github: "#", demo: "#"
+    },
 ];
 
 export const TIMELINE = [
