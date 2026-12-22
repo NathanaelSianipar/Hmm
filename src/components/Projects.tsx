@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Images, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Expand, Images, Pause, Play, X } from "lucide-react";
 import { PROJECTS } from "@/config";
 import { fill, useI18n } from "@/i18n";
 import { SocialIcon } from "./Icons";
@@ -12,10 +12,13 @@ import { FOTO_PROYEK } from "@/foto";
 
 // Teks pop-up dan slideshow foto ada di file ini supaya src/i18n.tsx tidak perlu diubah.
 const PT = {
-  id: { prev: "Foto sebelumnya", next: "Foto berikutnya", open: "Perbesar", of: "Foto {i} dari {n}", count: "{n} foto", close: "Tutup" },
-  en: { prev: "Previous photo", next: "Next photo", open: "Enlarge", of: "Photo {i} of {n}", count: "{n} photos", close: "Close" },
-  de: { prev: "Vorheriges Foto", next: "Nächstes Foto", open: "Vergrößern", of: "Foto {i} von {n}", count: "{n} Fotos", close: "Schließen" },
+  id: { prev: "Foto sebelumnya", next: "Foto berikutnya", open: "Perbesar", of: "Foto {i} dari {n}", count: "{n} foto", close: "Tutup", pause: "Jeda slideshow", play: "Putar slideshow" },
+  en: { prev: "Previous photo", next: "Next photo", open: "Enlarge", of: "Photo {i} of {n}", count: "{n} photos", close: "Close", pause: "Pause slideshow", play: "Play slideshow" },
+  de: { prev: "Vorheriges Foto", next: "Nächstes Foto", open: "Vergrößern", of: "Foto {i} von {n}", count: "{n} Fotos", close: "Schließen", pause: "Slideshow anhalten", play: "Slideshow abspielen" },
 } as const;
+
+// Foto bergeser otomatis tiap beberapa detik (satuan milidetik). Ubah angkanya untuk mempercepat atau memperlambat.
+const AUTOPLAY_MS = 4000;
 
 const ARROW = "absolute top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur transition hover:bg-black/70 focus-visible:opacity-100";
 
@@ -181,11 +184,46 @@ function ProjectCover({ kind, title }: { kind: CoverKind; title: string }) {
 }
 
 // Bagian atas kartu: foto proyek (bisa digeser dan diklik untuk memperbesar) atau gambar pengganti kalau belum ada foto.
-function Media({ photos, title, kind, tall, onOpen }: { photos: string[]; title: string; kind: CoverKind; tall: boolean; onOpen: (i: number) => void }) {
+function Media({ photos, title, kind, tall, paused, onOpen }: { photos: string[]; title: string; kind: CoverKind; tall: boolean; paused: boolean; onOpen: (i: number) => void }) {
   const pt = PT[useI18n().lang];
   const [i, setI] = useState(0);
   const [down, setDown] = useState<number | null>(null);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [tabHidden, setTabHidden] = useState(false);
+  const [reduce, setReduce] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const n = photos.length;
+
+  // Geser otomatis berhenti sementara saat kursor di atas foto, ada fokus keyboard, foto disentuh/digeser,
+  // pop-up terbuka, kartu tidak terlihat di layar, tab tidak aktif, atau pengunjung menekan tombol jeda.
+  const playing = n > 1 && !reduce && visible && !tabHidden && !hover && !focus && down === null && !paused && !userPaused;
+
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    const vis = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", vis);
+    return () => { m.removeEventListener("change", sync); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [n]);
+  // Pindah ke foto berikutnya; setelah foto terakhir kembali ke foto pertama.
+  useEffect(() => {
+    if (!playing) return;
+    const id = setTimeout(() => setI((v) => (v + 1) % n), AUTOPLAY_MS);
+    return () => clearTimeout(id);
+  }, [playing, i, n]);
+
   if (!n) {
     return (
       <div className={`relative ${tall ? "h-56 md:h-80" : "h-56"} overflow-hidden border-b border-line`}>
@@ -200,7 +238,8 @@ function Media({ photos, title, kind, tall, onOpen }: { photos: string[]; title:
     setDown(null);
   };
   return (
-    <div className={`group relative ${tall ? "h-56 md:h-80" : "h-56"} select-none overflow-hidden border-b border-line bg-bg/40`} onPointerDown={(e) => setDown(e.clientX)} onPointerUp={up} onPointerCancel={() => setDown(null)}>
+    <div className={`group relative ${tall ? "h-56 md:h-80" : "h-56"} select-none overflow-hidden border-b border-line bg-bg/40`} onPointerDown={(e) => setDown(e.clientX)} onPointerUp={up} onPointerCancel={() => setDown(null)} ref={root} onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)} onPointerLeave={() => setHover(false)} onFocus={(e) => (e.target as HTMLElement).matches(":focus-visible") && setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false); }}>
+      <style>{"@keyframes pj-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.pj-bar{animation:none!important}}"}</style>
       <AnimatePresence initial={false} mode="popLayout">
         <motion.button
           key={i}
@@ -221,6 +260,10 @@ function Media({ photos, title, kind, tall, onOpen }: { photos: string[]; title:
       </span>
       {n > 1 && (
         <>
+          <button type="button" onClick={() => setUserPaused((v) => !v)} aria-label={userPaused ? pt.play : pt.pause} aria-pressed={userPaused} className="absolute left-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/45 text-white opacity-0 backdrop-blur transition hover:bg-black/70 focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100">
+            {userPaused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
+          </button>
+          {playing && <span key={i} aria-hidden className="pj-bar absolute inset-x-0 bottom-0 z-10 h-[3px] origin-left bg-accent" style={{ animation: `pj-fill ${AUTOPLAY_MS}ms linear forwards` }} />}
           <button type="button" onClick={() => go(-1)} aria-label={pt.prev} className={`${ARROW} left-3 opacity-0 group-hover:opacity-100 max-md:opacity-100`}><ChevronLeft size={18} aria-hidden /></button>
           <button type="button" onClick={() => go(1)} aria-label={pt.next} className={`${ARROW} right-3 opacity-0 group-hover:opacity-100 max-md:opacity-100`}><ChevronRight size={18} aria-hidden /></button>
           <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5">
@@ -313,7 +356,7 @@ export default function Projects() {
           const pics = photos[idx] ?? [];
           return (
             <motion.article layout key={p.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`box flex flex-col overflow-hidden ${i === 0 ? "md:col-span-2" : ""}`}>
-              <Media photos={pics} title={p.title} kind={(["IoT", "Database"].includes(p.cats[0]) ? p.cats[0] : "Web") as CoverKind} tall={i === 0} onOpen={(k) => setBox({ p: idx, i: k })} />
+              <Media photos={pics} title={p.title} kind={(["IoT", "Database"].includes(p.cats[0]) ? p.cats[0] : "Web") as CoverKind} tall={i === 0} paused={box !== null} onOpen={(k) => setBox({ p: idx, i: k })} />
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-bold">{p.title}</h3>
