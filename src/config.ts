@@ -29,6 +29,9 @@ export const ABOUT_PHOTO = "/tentang-2.jpeg";
 export type Track = { title: string; artist: string; src: string };
 export const MUSIC_PLAYLIST: Track[] = [
     { title: "September", artist: "Sparky Deathcap", src: "/music/september.mp3" },
+    { title: "Kamu Tak Sendiri", artist: "Jemimah Cita", src: "/music/Jemimah Cita - Kamu Tak Sendiri.mp3" },
+    { title: "Lesung Pipi", artist: "Raim Laode", src: "/music/Raim Laode - Lesung Pipi.mp3" },
+    { title: "Blinding Lights", artist: "The Weeknd", src: "/music/The Weeknd - Blinding Lights.mp3" },
 ];
 
 export const SKILLS: Record<string, string[]> = {

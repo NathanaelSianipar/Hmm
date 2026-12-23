@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import Loader from "@/components/Loader";
+import Preloader from "@/components/Preloader";
 import { LangProvider } from "@/i18n";
 
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
@@ -14,12 +14,13 @@ export const metadata: Metadata = {
 };
 
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
+const preloaderScript = `try{if(sessionStorage.getItem("preloader-seen"))document.documentElement.dataset.preloader="seen"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body><LangProvider><Loader />{children}</LangProvider></body>
+      <body><LangProvider><Preloader />{children}</LangProvider></body>
     </html>
   );
 }

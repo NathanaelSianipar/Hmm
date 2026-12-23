@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { MapPin } from "lucide-react";
 import { fill, useI18n } from "@/i18n";
 
 // Ganti isi [ ] dan arahkan "logo" ke file di folder public.
@@ -20,6 +21,10 @@ export default function Education() {
             <h3 className="text-xl font-bold text-accent">{s.name}</h3>
             <p className="text-sm text-muted">{t.education.majors[i]}</p>
             <p className="mt-3 text-sm font-bold">{t.education.periods[i]}</p>
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-muted">
+              <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{t.education.addresses[i]}</span>
+            </p>
           </div>
         </article>
       ))}

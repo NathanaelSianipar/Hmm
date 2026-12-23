@@ -20,7 +20,7 @@ const id = {
     changeLanguage: "Ganti bahasa", sendEmail: "Kirim email",
   },
   nav: { tentang: "Tentang", keahlian: "Keahlian", pendidikan: "Pendidikan", proyek: "Proyek", pengalaman: "Pengalaman", sertifikat: "Sertifikat", kontak: "Kontak" } as Record<string, string>,
-  sections: { about: "Tentang saya", skills: "Skills & abilities", education: "My education", projects: "Proyek unggulan", github: "GitHub activity", experience: "Pengalaman", certificates: "Sertifikat", contact: "Connect With Me" },
+  sections: { about: "Tentang saya", skills: "Keahlian & Kemampuan", education: "Pendidikan Saya", projects: "Proyek unggulan", github: "GitHub activity", experience: "Pengalaman", certificates: "Sertifikat", contact: "Hubungi Saya" },
   hero: {
     role: "Mahasiswa Teknologi Informasi | Full-Stack Web Developer, Database & IoT Enthusiast",
     intro: "Saya membangun aplikasi web dengan Laravel, merancang basis data PostgreSQL, membuat aplikasi Flutter, dan merangkai sistem IoT.",
@@ -28,7 +28,7 @@ const id = {
   },
   nametag: {
     aria: "Kartu identitas. Tekan Enter untuk memutar.", photoAlt: "Foto {name}", subtitle: "Full-Stack Web Developer",
-    available: "● Available for Projects", backTitle: "Tentang saya",
+    available: "● Terbuka untuk Proyek", backTitle: "Tentang saya",
     backText: "Mahasiswa Teknologi Informasi yang senang mengubah masalah nyata menjadi sistem web, mobile, dan IoT yang rapi.",
     hint: "Tarik bebas • Klik untuk memutar",
   },
@@ -46,8 +46,9 @@ const id = {
   },
   education: {
     logoAlt: "Logo {name}",
-    majors: ["DIII Information Technology", "Saintek"],
+    majors: ["D3 Teknologi Informasi", "Saintek"],
     periods: ["2025 – sekarang | Aktif", "2022 – 2025 | Lulus"],
+    addresses: ["Jl. Sisingamangaraja, Sitoluama, Laguboti, Toba, Sumatera Utara 22381", "Jl. Pangeran Antasari, Talang Banjar, Jambi Timur, Kota Jambi, Jambi"],
   },
   projects: {
     github: "GitHub", liveDemo: "Live Demo",
@@ -146,6 +147,7 @@ const en: Dict = {
     logoAlt: "Logo of {name}",
     majors: ["DIII Information Technology", "Science track"],
     periods: ["2025 – present | Active", "2022 – 2025 | Graduated"],
+    addresses: ["Jl. Sisingamangaraja, Sitoluama, Laguboti, Toba, North Sumatra 22381, Indonesia", "Jl. Pangeran Antasari, Talang Banjar, East Jambi, Jambi City, Jambi, Indonesia"],
   },
   projects: {
     github: "GitHub", liveDemo: "Live Demo",
@@ -242,6 +244,7 @@ const de: Dict = {
     logoAlt: "Logo von {name}",
     majors: ["DIII Information Technology", "Naturwissenschaftlicher Zweig"],
     periods: ["2025 – heute | Aktiv", "2022 – 2025 | Abschluss"],
+    addresses: ["Jl. Sisingamangaraja, Sitoluama, Laguboti, Toba, Nordsumatra 22381, Indonesien", "Jl. Pangeran Antasari, Talang Banjar, Ost-Jambi, Stadt Jambi, Jambi, Indonesien"],
   },
   projects: {
     github: "GitHub", liveDemo: "Live-Demo",
