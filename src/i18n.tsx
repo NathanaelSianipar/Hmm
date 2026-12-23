@@ -20,7 +20,7 @@ const id = {
     changeLanguage: "Ganti bahasa", sendEmail: "Kirim email",
   },
   nav: { tentang: "Tentang", keahlian: "Keahlian", pendidikan: "Pendidikan", proyek: "Proyek", pengalaman: "Pengalaman", sertifikat: "Sertifikat", kontak: "Kontak" } as Record<string, string>,
-  sections: { about: "Tentang saya", skills: "Keahlian & Kemampuan", education: "Pendidikan Saya", projects: "Proyek unggulan", github: "GitHub activity", experience: "Pengalaman", certificates: "Sertifikat", contact: "Hubungi Saya" },
+  sections: { about: "Tentang saya", skills: "Keahlian & Kemampuan", education: "Pendidikan Saya", projects: "Proyek unggulan", github: "Aktivitas GitHub", experience: "Pengalaman", certificates: "Sertifikat", contact: "Hubungi Saya" },
   hero: {
     role: "Mahasiswa Teknologi Informasi | Full-Stack Web Developer, Database & IoT Enthusiast",
     intro: "Saya membangun aplikasi web dengan Laravel, merancang basis data PostgreSQL, membuat aplikasi Flutter, dan merangkai sistem IoT.",

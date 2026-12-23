@@ -18,7 +18,9 @@ const CSS = `
 .range{-webkit-appearance:none;appearance:none;height:4px;border-radius:999px;background:var(--line);cursor:pointer;accent-color:var(--accent)}
 .range::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent)}
 .range::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--accent)}
-@media (prefers-reduced-motion:reduce){.eq[data-on="true"] i{animation:none;transform:scaleY(.7)}}
+.mp-pulse{animation:mp-pulse 2.2s ease-out infinite}
+@keyframes mp-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 11px transparent}}
+@media (prefers-reduced-motion:reduce){.eq[data-on="true"] i{animation:none;transform:scaleY(.7)}.mp-pulse{animation:none}}
 `;
 
 const fmt = (s: number) => (Number.isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
@@ -40,6 +42,15 @@ export default function MusicPlayer() {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.5);
   const [open, setOpen] = useState(false);
+  // Pemutar mengecil jadi tombol bulat kalau tidak disentuh, dan melebar saat kursor di atasnya, ada fokus keyboard,
+  // disentuh/diketuk, playlist terbuka, atau lagu berganti.
+  const [awake, setAwake] = useState(false);
+  const [kbd, setKbd] = useState(false);
+  const sleepT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hold = () => { clearTimeout(sleepT.current); setAwake(true); };
+  const sleepSoon = (ms = 600) => { clearTimeout(sleepT.current); sleepT.current = setTimeout(() => setAwake(false), ms); };
+  const wake = (ms = 3200) => { hold(); sleepSoon(ms); };
+  const expanded = awake || open || kbd;
   const [form, setForm] = useState(false);
   const [draft, setDraft] = useState({ title: "", artist: "", src: "" });
 
@@ -55,7 +66,7 @@ export default function MusicPlayer() {
     const a = audio.current;
     if (!a || !cur) return;
     setTime(0); setDuration(0);
-    if (wantPlay.current) a.play().catch(() => setPlaying(false));
+    if (wantPlay.current) { a.play().catch(() => setPlaying(false)); wake(2800); }
   }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Info lagu di layar kunci / tombol media perangkat.
@@ -229,29 +240,44 @@ export default function MusicPlayer() {
         )}
       </AnimatePresence>
 
-      <div className="box flex items-center gap-1 py-2 pl-2 pr-2 shadow-lg backdrop-blur transition hover:border-accent">
+      <div
+        className="box flex items-center shadow-lg backdrop-blur transition-all duration-300 hover:border-accent"
+        style={{ borderRadius: expanded ? 14 : 999, padding: expanded ? 8 : 6 }}
+        onPointerEnter={(e) => e.pointerType === "mouse" && hold()}
+        onPointerLeave={(e) => e.pointerType === "mouse" && sleepSoon()}
+        onPointerDown={(e) => e.pointerType !== "mouse" && wake(3500)}
+        onFocus={(e) => (e.target as HTMLElement).matches(":focus-visible") && setKbd(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbd(false); }}
+      >
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => { toggle(); wake(); }}
           disabled={!cur || bad}
+          title={cur ? `${cur.title} · ${cur.artist}` : undefined}
           aria-label={playing ? fill(m.pauseNamed, { title: cur?.title ?? "" }) : `${cur ? fill(m.playNamed, { title: cur.title }) : m.playMusic}${cur ? fill(m.by, { artist: cur.artist }) : ""}`}
           aria-pressed={playing}
-          className="flex min-w-0 items-center gap-3 pr-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-w-0 items-center disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-on">
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-on ${playing && !expanded ? "mp-pulse" : ""}`}>
             {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}
           </span>
-          <span className="min-w-0 text-left leading-tight">
-            <span className="block max-w-[10rem] truncate text-sm font-semibold">{!cur ? m.empty : bad ? m.fileMissingMini : cur.title}</span>
-            <span className="block max-w-[10rem] truncate text-xs text-muted">{!cur ? m.pressList : bad ? m.putIn : cur.artist}</span>
+          <span className="overflow-hidden transition-[max-width,opacity] duration-300" style={{ maxWidth: expanded ? 280 : 0, opacity: expanded ? 1 : 0 }} aria-hidden>
+            <span className="flex items-center gap-3 pl-3 pr-2">
+              <span className="min-w-0 text-left leading-tight">
+                <span className="block max-w-[10rem] truncate text-sm font-semibold">{!cur ? m.empty : bad ? m.fileMissingMini : cur.title}</span>
+                <span className="block max-w-[10rem] truncate text-xs text-muted">{!cur ? m.pressList : bad ? m.putIn : cur.artist}</span>
+              </span>
+              {bad || !cur ? <Music size={16} className="shrink-0 text-muted" aria-hidden /> : (
+                <span className="eq shrink-0 text-accent" data-on={playing} aria-hidden><i /><i /><i /></span>
+              )}
+            </span>
           </span>
-          {bad || !cur ? <Music size={16} className="shrink-0 text-muted" aria-hidden /> : (
-            <span className="eq shrink-0 text-accent" data-on={playing} aria-hidden><i /><i /><i /></span>
-          )}
         </button>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={m.openPlaylist} className={`shrink-0 rounded-lg p-2 hover:text-accent ${open ? "text-accent" : "text-muted"}`}>
-          <ListMusic size={18} />
-        </button>
+        <span className="overflow-hidden transition-[max-width,opacity] duration-300" style={{ maxWidth: expanded ? 56 : 0, opacity: expanded ? 1 : 0 }}>
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={m.openPlaylist} className={`shrink-0 rounded-lg p-2 hover:text-accent ${open ? "text-accent" : "text-muted"}`}>
+            <ListMusic size={18} />
+          </button>
+        </span>
       </div>
     </div>
   );
